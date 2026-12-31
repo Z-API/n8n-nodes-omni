@@ -138,6 +138,7 @@ export async function requestAllPages(
 	const limit = returnAll ? Infinity : (context.getNodeParameter('limit', itemIndex, 50) as number);
 	const results: IDataObject[] = [];
 	let cursor: string | undefined;
+	const seen = new Set<string>();
 
 	do {
 		const pageSize = Math.min(options.maxPageSize, limit - results.length);
@@ -154,7 +155,9 @@ export async function requestAllPages(
 		const items = (page?.[options.itemsKey] as IDataObject[] | undefined) ?? [];
 		results.push(...items);
 		const next = page?.nextCursor;
-		cursor = typeof next === 'string' && next && items.length > 0 ? next : undefined;
+		// A repeated cursor would loop forever with Return All.
+		cursor = typeof next === 'string' && next && items.length > 0 && !seen.has(next) ? next : undefined;
+		if (cursor) seen.add(cursor);
 	} while (cursor && results.length < limit);
 
 	return results.slice(0, limit === Infinity ? undefined : limit);

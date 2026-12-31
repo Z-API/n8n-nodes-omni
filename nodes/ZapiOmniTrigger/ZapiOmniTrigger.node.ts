@@ -144,11 +144,14 @@ export class ZapiOmniTrigger implements INodeType {
 				const path = `${webhooksPath(staticData.scope, staticData.channelId)}/${encodeURIComponent(staticData.webhookId)}`;
 				try {
 					const webhook = await api<IDataObject>(this, 'GET', path);
-					if (webhook?.url === this.getNodeWebhookUrl('default')) return true;
+					const enabled = webhook?.status === undefined || webhook.status === 'ENABLED';
+					if (webhook?.url === this.getNodeWebhookUrl('default') && enabled) return true;
+					// Disabled or pointing elsewhere: remove it so create() starts clean.
+					await api(this, 'DELETE', path).catch(() => undefined);
 				} catch (error) {
 					if (!isNotFound(error)) throw new NodeApiError(this.getNode(), error as JsonObject);
 				}
-				// The stored webhook is gone or points elsewhere; a new one is created.
+				// The stored webhook is gone, disabled or points elsewhere; a new one is created.
 				for (const key of ['webhookId', 'secret', 'scope', 'channelId']) delete staticData[key];
 				return false;
 			},
@@ -201,7 +204,11 @@ export class ZapiOmniTrigger implements INodeType {
 					try {
 						await api(this, 'DELETE', path);
 					} catch (error) {
-						if (!isNotFound(error)) return false;
+						if (!isNotFound(error)) {
+							// Forget the secret anyway: the next create() removes the leftover by URL.
+							for (const key of ['webhookId', 'secret', 'scope', 'channelId']) delete staticData[key];
+							return false;
+						}
 					}
 				}
 				for (const key of ['webhookId', 'secret', 'scope', 'channelId']) delete staticData[key];
@@ -240,9 +247,22 @@ export class ZapiOmniTrigger implements INodeType {
 		} catch {
 			payload = this.getBodyData();
 		}
-		const events = (Array.isArray(payload) ? payload : [payload]).map((event) =>
-			event !== null && typeof event === 'object' ? (event as IDataObject) : { value: event as string },
-		);
+		// Delivery headers let the workflow deduplicate: the 5-minute window alone does not stop
+		// a request replayed within it, and resends from the delivery center reuse these IDs.
+		const webhookDelivery: IDataObject = {};
+		for (const [key, name] of [
+			['deliveryId', 'x-webhook-delivery-id'],
+			['eventId', 'x-webhook-event-id'],
+			['attempt', 'x-webhook-attempt'],
+			['idempotencyKey', 'x-idempotency-key'],
+		]) {
+			const value = header(name);
+			if (value) webhookDelivery[key] = value;
+		}
+		const events = (Array.isArray(payload) ? payload : [payload]).map((event) => ({
+			...(event !== null && typeof event === 'object' ? (event as IDataObject) : { value: event as string }),
+			webhookDelivery,
+		}));
 
 		return {
 			workflowData: [this.helpers.returnJsonArray(events)],

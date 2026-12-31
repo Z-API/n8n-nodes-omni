@@ -174,6 +174,15 @@ test('checkExists is true only for the stored webhook with this URL', async () =
 	assert.equal(await hooks.checkExists.call(gone), false);
 	assert.deepEqual(gone.staticData, {});
 
+	const disabled = hookContext({
+		parameters: channelParameters,
+		staticData: { ...stored },
+		responses: [{ id: 'W1', url: 'https://n8n.example.com/webhook/abc/webhook', status: 'DISABLED' }, undefined],
+	});
+	assert.equal(await hooks.checkExists.call(disabled), false);
+	assert.deepEqual(disabled.requests.map((r) => r.method), ['GET', 'DELETE']);
+	assert.deepEqual(disabled.staticData, {});
+
 	const nothingStored = hookContext({ parameters: channelParameters });
 	assert.equal(await hooks.checkExists.call(nothingStored), false);
 	assert.equal(nothingStored.requests.length, 0);
@@ -192,7 +201,7 @@ test('delete removes the webhook and forgets the secret, also when it is already
 
 	const failing = hookContext({ parameters: {}, staticData: { ...stored }, responses: [new Error('boom')] });
 	assert.equal(await hooks.delete.call(failing), false);
-	assert.equal(failing.staticData.webhookId, 'W1');
+	assert.deepEqual(failing.staticData, {});
 });
 
 function webhookContext({ headers, rawBody, secret }) {
@@ -233,10 +242,18 @@ test('webhook emits one item per event for a valid signature', async () => {
 	const context = webhookContext({
 		secret: SECRET,
 		rawBody: body,
-		headers: { 'x-webhook-signature': sign(SECRET, t, DOC_KEY, body), 'x-idempotency-key': DOC_KEY },
+		headers: {
+			'x-webhook-signature': sign(SECRET, t, DOC_KEY, body),
+			'x-idempotency-key': DOC_KEY,
+			'x-webhook-delivery-id': 'd-1',
+			'x-webhook-attempt': '2',
+		},
 	});
 	const result = await new ZapiOmniTrigger().webhook.call(context);
-	assert.deepEqual(result, { workflowData: [[{ json: { type: 'A' } }, { json: { type: 'B' } }]] });
+	const webhookDelivery = { deliveryId: 'd-1', attempt: '2', idempotencyKey: DOC_KEY };
+	assert.deepEqual(result, {
+		workflowData: [[{ json: { type: 'A', webhookDelivery } }, { json: { type: 'B', webhookDelivery } }]],
+	});
 });
 
 test('webhook answers 401 and starts nothing for an invalid or stale signature', async () => {

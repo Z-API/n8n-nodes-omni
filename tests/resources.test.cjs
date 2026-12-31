@@ -284,3 +284,12 @@ test('channel search lists channels for the resource locator', async () => {
 	assert.deepEqual(requests[0].qs, { page: 1, pageSize: 100, query: 'sal' });
 	assert.deepEqual(result, { results: [{ name: 'Sales (META_WHATSAPP)', value: 'A' }], paginationToken: '2' });
 });
+
+test('Get Many stops when the API repeats a cursor', async () => {
+	const { output, requests } = await run({ resource: 'group', operation: 'getMany', channelId: channel, returnAll: true }, [
+		{ content: [{ id: '1' }], nextCursor: 'same' },
+		{ content: [{ id: '2' }], nextCursor: 'same' },
+	]);
+	assert.equal(requests.length, 2);
+	assert.equal(output.length, 2);
+});

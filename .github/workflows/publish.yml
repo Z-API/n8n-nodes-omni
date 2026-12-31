@@ -19,6 +19,8 @@ permissions:
 
 jobs:
   publish:
+    # Pre-releases would be published with the "latest" dist-tag; publish them by hand instead.
+    if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
 
     steps:
@@ -33,7 +35,7 @@ jobs:
 
       # Trusted Publishing needs npm 11.5.1 or later.
       - name: Update npm
-        run: npm install -g npm@^11.5.1
+        run: npm install -g npm@11.7.0
 
       - name: Check that the release tag matches package.json
         run: |

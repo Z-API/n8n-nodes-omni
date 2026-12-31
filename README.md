@@ -49,8 +49,8 @@ The node sends the key as a Bearer token. n8n tests the credential with the read
 
 A key with restricted access only calls the routes of its permissions. Grant the permissions
 of the operations you use, for example `messages:send` to send messages, and `webhooks:read`
-for the credential test. The trigger also needs `webhooks:write`, plus `billing:read` for
-billing events.
+for the credential test. The trigger needs `webhooks:read` and `webhooks:write`, plus
+`billing:read` for the billing events and Channel Disconnected.
 
 ## Operations
 
@@ -81,6 +81,8 @@ Notes:
   settings if the next node must run anyway.
 - Phone numbers accept common formatting (`+`, spaces, parentheses, dots and hyphens), which
   is removed before sending. The node only enforces the E.164 maximum of 15 digits.
+- **Webhook → Create** with signing returns the `secret` once, in the node output, so it
+  stays in the execution history. Prefer the trigger node, which keeps it out of the output.
 - Interactive buttons offer visual editors and a JSON mode for dynamic arrays. Template
   components are JSON, because Meta's component schema varies by template type.
 
@@ -98,8 +100,8 @@ The **Z-API Omni Trigger** node starts a workflow when Z-API Omni sends a webhoo
 When the workflow is activated, the node creates a webhook in Z-API Omni with the n8n
 webhook URL, the selected events and HMAC signing enabled, and keeps the signing secret
 returned by the API in the workflow static data. When the workflow is deactivated, the node
-deletes the webhook. A webhook left behind with the same URL is replaced on activation,
-because its secret can no longer be read.
+deletes the webhook. An enabled webhook left behind with the same URL is replaced on
+activation, because its secret can no longer be read.
 
 Each request is checked before the workflow starts, as described in
 [HMAC signing](https://developer.omni.z-api.io/en/webhooks/signature):
@@ -110,10 +112,16 @@ Each request is checked before the workflow starts, as described in
   Bodies of 1024 bytes or more arrive gzip-compressed and n8n decompresses them before the
   check;
 - `t` must be within **5 minutes (300 seconds)** of the n8n server clock, in either
-  direction, which refuses replayed requests. Keep the server clock synchronized (NTP);
+  direction, which limits replays to that window. Keep the server clock synchronized (NTP);
 - any other request gets `401` and does not start the workflow.
 
-The output has one item per event in the request body.
+The output has one item per event in the request body. Each item also carries
+`webhookDelivery` with the `deliveryId`, `eventId`, `attempt` and `idempotencyKey` headers.
+Deduplicate by `deliveryId` when running a workflow twice would be a problem: a request
+replayed within the window, a retry or a resend from the delivery center reuses it.
+
+If the stored webhook is disabled or suspended (for example, after n8n was unreachable),
+the node replaces it the next time the workflow is activated.
 
 Z-API Omni only delivers to public URLs whose host resolves to public addresses, so the n8n
 webhook URL (`WEBHOOK_URL`) must be reachable from the internet. The test URL used by
