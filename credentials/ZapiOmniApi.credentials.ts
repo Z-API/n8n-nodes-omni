@@ -13,7 +13,7 @@ export class ZapiOmniApi implements ICredentialType {
 
 	documentationUrl = 'https://developer.omni.z-api.io/authentication';
 
-	icon: Icon = 'file:../icons/zapi-omni.svg';
+	icon: Icon = { light: 'file:../icons/zapi-omni.svg', dark: 'file:../icons/zapi-omni.dark.svg' };
 
 	properties: INodeProperties[] = [
 		{
@@ -33,7 +33,7 @@ export class ZapiOmniApi implements ICredentialType {
 			},
 			default: '',
 			required: true,
-			description: 'Secret Key generated in the Z-API Omni Security panel',
+			description: 'Secret Key (shown as API Key) generated in the Z-API Omni dashboard under Security → API Keys',
 		},
 	];
 
@@ -49,7 +49,7 @@ export class ZapiOmniApi implements ICredentialType {
 	test: ICredentialTestRequest = {
 		request: {
 			baseURL: '={{$credentials.baseUrl}}',
-			url: '/whatsapp/businesses',
+			url: '/v1/webhooks',
 			method: 'GET',
 		},
 	};
