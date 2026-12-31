@@ -5,9 +5,11 @@ This is the official Z-API Omni package for n8n, verified in the n8n node catalo
 under another name between versions 1.0.0 and 1.0.1 and receives no further releases.
 
 This is an n8n community node. It lets you use [Z-API Omni](https://developer.omni.z-api.io/)
-in your n8n workflows: send and manage WhatsApp messages, manage channels, chats, contacts,
+in your n8n workflows: send and manage messages on WhatsApp (Z-API and the official Meta
+Cloud API), Instagram, Messenger and Telegram from one API, manage channels, chats, contacts,
 groups, labels, communities, newsletters, broadcast lists, privacy settings, Meta message
-templates, WhatsApp Flows and webhooks, and start workflows from Z-API Omni webhook events.
+templates, WhatsApp Flows and webhooks, and start workflows from Z-API Omni webhook events of
+any of those channels.
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/)
 workflow automation platform.
@@ -77,17 +79,43 @@ the workspace channels, which the API allows only for accounts with the ENTERPRI
 | Template | Get Many WABAs, Get Many, Create, Update, Sync, Delete |
 | Webhook | Create, Get Many, Get, Update, Delete (channel, workspace or account default scope), Reactivate, Get Health, Get Deliveries, Resend Delivery |
 
+### Channels
+
+Z-API Omni has five channel types, and the same node works with all of them: WhatsApp Web
+(Z-API, QR code), WhatsApp Business through the official Meta Cloud API, Instagram,
+Messenger and Telegram. Not every platform has every feature. This table follows
+[what each channel accepts](https://developer.omni.z-api.io/en/channels/message-support) and
+the channel badges of each endpoint in the Z-API Omni documentation:
+
+| Operations | WhatsApp Web | Meta Cloud API | Instagram | Messenger | Telegram |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Message: Send Text, Image, Video, Audio, Interactive Button | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Message: Send Document, Sticker, Interactive Action | ✅ | ✅ | ⚠️ | ✅ (Sticker ⚠️) | ⚠️ (Sticker ✅) |
+| Message: Send Location, Contact | ✅ | ✅ | ❌ | ❌ | ✅ |
+| Message: Send Contacts | ✅ | ✅ | ❌ | ❌ | ⚠️ |
+| Message: Send Reaction | ✅ | ✅ | ✅ | ? | ❌ |
+| Message: Send Option List | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Message: Send GIF, Edit | ✅ | ❌ | ❌ | ❌ | ✅ |
+| Message: Send Template | ❌ | ✅ | ❌ | ⚠️ | ❌ |
+| Message: Send Carousel; Template and Flow resources | ❌ | ✅ | ❌ | ❌ | ❌ |
+| Message: Send Round Video (PTV), OTP Code, Pin, Unpin, Choose Option, Forward, Delete | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Chat, Contact, Group, Label, Community, Newsletter, Broadcast List, Privacy | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Channel: Get WhatsApp Web Status and Device, Request Phone Code, Call Settings | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Channel: Connect | ❌ | ✅ | ❌ | ❌ | ❌ |
+| Channel: Activate | ❌ | ❌ | ✅ | ✅ | ✅ |
+| Channel: Create, Get, Get Many, Disconnect; Webhook; Trigger | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+✅ works, ⚠️ works with a condition described in the documentation, ❌ not available, ?
+not confirmed by the platform. Webhook events also vary by channel type.
+
 Notes:
 
-- Free-form messages need an open WhatsApp 24-hour conversation window. Outside it, send an
-  approved template first.
-- Some operations depend on the channel type, as documented by Z-API Omni: contacts, groups,
-  chat actions, labels, communities, newsletters, broadcast lists, privacy, call settings,
-  pin, choose option, round video and OTP code are WhatsApp Web features; Edit works on
-  WhatsApp Web and Telegram; carousel and Flows are Meta WhatsApp features; and Channel Get
-  and Get Many need the ENTERPRISE role. The API answers with an error, or accepts and does
-  not deliver, when a channel does not support an action: see
+- On the Meta Cloud API, Instagram and Messenger, free-form messages need an open 24-hour
+  conversation window. On the Meta Cloud API, send an approved template outside it.
+- When a channel does not support an operation, the API answers with an error, or accepts the
+  request and does not deliver the message, as described in
   [what each channel accepts](https://developer.omni.z-api.io/en/channels/message-support).
+- Channel Get and Get Many need the ENTERPRISE role.
 - Get Many operations return one item per result. Use **Return All** or **Limit** to control
   paging. An empty list produces no items; enable **Always Output Data** in the node
   settings if the next node must run anyway.

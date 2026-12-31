@@ -56,7 +56,8 @@ export class ZapiOmniTrigger implements INodeType {
 		group: ['trigger'],
 		version: 1,
 		subtitle: '={{ $parameter["scope"] }}',
-		description: 'Starts the workflow when Z-API Omni sends a webhook event',
+		description:
+			'Starts the workflow on Z-API Omni webhook events from WhatsApp (Z-API and the official Meta Cloud API), Instagram, Messenger and Telegram channels',
 		defaults: {
 			name: 'Z-API Omni Trigger',
 		},

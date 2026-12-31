@@ -83,7 +83,8 @@ export class ZapiOmni implements INodeType {
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{ $parameter["operation"] || $parameter["resource"] }}',
-		description: 'Interact with the Z-API Omni API',
+		description:
+			'Send and manage messages on WhatsApp (Z-API and the official Meta Cloud API), Instagram, Messenger and Telegram with the Z-API Omni API',
 		defaults: {
 			name: 'Z-API Omni',
 		},
@@ -111,12 +112,12 @@ export class ZapiOmni implements INodeType {
 					{
 						name: 'Channel',
 						value: 'channel',
-						description: 'Create, connect and manage Z-API Omni channels',
+						description: 'Create, connect and manage WhatsApp, Instagram, Messenger and Telegram channels',
 					},
 					{
 						name: 'Chat',
 						value: 'chat',
-						description: 'Mark chats as read, archive, pin, mute, clear or delete them, and set notes',
+						description: 'Mark WhatsApp Web chats as read, archive, pin, mute, clear or delete them, and set notes',
 					},
 					{
 						name: 'Community',
@@ -126,7 +127,7 @@ export class ZapiOmni implements INodeType {
 					{
 						name: 'Contact',
 						value: 'contact',
-						description: 'List and get contacts, and check numbers on WhatsApp',
+						description: 'List and get WhatsApp Web contacts, and check numbers on WhatsApp',
 					},
 					{
 						name: 'Flow',
@@ -146,7 +147,7 @@ export class ZapiOmni implements INodeType {
 					{
 						name: 'Message',
 						value: 'message',
-						description: 'Send, edit, forward, pin and delete messages',
+						description: 'Send messages on any channel, and edit, forward, pin and delete them',
 					},
 					{
 						name: 'Newsletter',
@@ -161,12 +162,12 @@ export class ZapiOmni implements INodeType {
 					{
 						name: 'Template',
 						value: 'template',
-						description: 'Create and manage WhatsApp message templates',
+						description: 'Create and manage WhatsApp message templates of the official Meta Cloud API',
 					},
 					{
 						name: 'Webhook',
 						value: 'webhook',
-						description: 'Manage webhooks and their deliveries',
+						description: 'Manage the webhooks of every channel and their deliveries',
 					},
 				],
 			},
