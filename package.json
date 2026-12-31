@@ -1,6 +1,6 @@
 {
-	"name": "@zapi-omni/n8n-nodes-hubmessage",
-	"version": "0.3.0",
+	"name": "@omnizapi/n8n-nodes-omni",
+	"version": "1.0.0",
 	"description": "n8n community node for the Z-API Omni API.",
 	"license": "MIT",
 	"author": {
@@ -9,11 +9,11 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/irrahgroup/pennsylvania-sharon.git"
+		"url": "git+https://github.com/Z-API/n8n-nodes-omni.git"
 	},
-	"homepage": "https://github.com/irrahgroup/pennsylvania-sharon#readme",
+	"homepage": "https://github.com/Z-API/n8n-nodes-omni#readme",
 	"bugs": {
-		"url": "https://github.com/irrahgroup/pennsylvania-sharon/issues"
+		"url": "https://github.com/Z-API/n8n-nodes-omni/issues"
 	},
 	"publishConfig": {
 		"access": "public",
@@ -22,6 +22,7 @@
 	"keywords": [
 		"n8n-community-node-package",
 		"n8n",
+		"omni",
 		"zapi-omni",
 		"z-api",
 		"whatsapp"
@@ -40,20 +41,22 @@
 	"files": [
 		"dist",
 		"LICENSE",
-		"README.md"
+		"README.md",
+		"CHANGELOG.md"
 	],
 	"n8n": {
 		"n8nNodesApiVersion": 1,
 		"strict": true,
 		"nodes": [
-			"dist/nodes/ZapiOmni/ZapiOmni.node.js"
+			"dist/nodes/ZapiOmni/ZapiOmni.node.js",
+			"dist/nodes/ZapiOmniTrigger/ZapiOmniTrigger.node.js"
 		],
 		"credentials": [
 			"dist/credentials/ZapiOmniApi.credentials.js"
 		]
 	},
 	"devDependencies": {
-		"@n8n/node-cli": "0.40.3",
+		"@n8n/node-cli": "1.7.5",
 		"@types/node": "^24.0.0",
 		"eslint": "9.29.0",
 		"n8n-workflow": "2.31.3",

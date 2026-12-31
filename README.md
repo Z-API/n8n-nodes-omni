@@ -1,121 +1,164 @@
-# @zapi-omni/n8n-nodes-hubmessage
+# @omnizapi/n8n-nodes-omni
 
-Community node for using the [Z-API Omni API](https://developer.omni.z-api.io/) in n8n.
-It creates and connects WhatsApp channels, sends nine message types, and manages Meta
-message templates.
+This is an n8n community node. It lets you use [Z-API Omni](https://developer.omni.z-api.io/)
+in your n8n workflows: send and manage WhatsApp messages, manage channels, chats, contacts,
+groups, labels, Meta message templates and webhooks, and start workflows from Z-API Omni
+webhook events.
 
-## Upgrading from 0.2.x
+[n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/)
+workflow automation platform.
 
-This release renames the node and its credential internally, and moves to the
-`api.omni.z-api.io` host. Neither is migrated automatically:
-
-- Re-create the **Z-API Omni API** credential and enter the Secret Key again. The
-  new default Base URL is already correct.
-- Re-add the node in existing workflows and reconnect it. Workflows saved with 0.2.x
-  will show the old node as unrecognized.
-
-The npm package name is unchanged, so the install string below still applies.
+[Installation](#installation) ·
+[Credentials](#credentials) ·
+[Operations](#operations) ·
+[Trigger](#trigger) ·
+[Compatibility](#compatibility) ·
+[Migrating from @zapi-omni/n8n-nodes-hubmessage](#migrating-from-zapi-omnin8n-nodes-hubmessage) ·
+[Resources](#resources)
 
 ## Installation
 
-In a self-hosted n8n instance, open **Settings → Community Nodes**, select
-**Install**, and enter:
+Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/)
+in the n8n community nodes documentation.
+
+In a self-hosted n8n instance, open **Settings → Community Nodes**, select **Install**, and
+enter:
 
 ```text
-@zapi-omni/n8n-nodes-hubmessage
+@omnizapi/n8n-nodes-omni
 ```
 
-Restart n8n after installing or updating the package. This package is developed and
-tested against n8n 2.x.
+To install with npm instead (for example, in a custom Docker image), run this in the n8n
+`~/.n8n/nodes` folder and restart n8n:
+
+```bash
+npm install @omnizapi/n8n-nodes-omni
+```
 
 ## Credentials
 
 Create a **Z-API Omni API** credential with:
 
-- **Base URL:** `https://api.omni.z-api.io`;
-- **Secret Key:** generated in the Z-API Omni Security panel.
+- **Base URL:** `https://api.omni.z-api.io` (the default);
+- **Secret Key:** in the Z-API Omni dashboard, open **Security → API Keys** and generate a
+  key. The dashboard shows it as **API Key**, in full only once, so store it safely. See
+  [Authentication](https://developer.omni.z-api.io/en/authentication).
 
-The node sends the key as a Bearer token. Credential validation uses the official,
-read-only `GET /whatsapp/businesses` endpoint.
+The node sends the key as a Bearer token. n8n tests the credential with the read-only
+`GET /v1/webhooks` route, which works for every workspace, whatever channel types it uses.
 
-## Resources and operations
+A key with restricted access only calls the routes of its permissions. Grant the permissions
+of the operations you use, for example `messages:send` to send messages, and `webhooks:read`
+for the credential test. The trigger also needs `webhooks:write`, plus `billing:read` for
+billing events.
 
-### Channel
+## Operations
 
-- **Create:** creates a `META_WHATSAPP` channel with `POST /v1/channels`.
-- **Connect:** completes the Meta connection with
-  `POST /v1/channels/{channelId}/connect` using the values returned by the
-  Z-API Omni Connect SDK.
+Every **Channel** field accepts a typed ID or an expression (**By ID**). **From List** lists
+the workspace channels, which the API allows only for accounts with the ENTERPRISE role.
 
-### Message
+| Resource | Operations |
+|---|---|
+| Channel | Create (Meta WhatsApp or WhatsApp Web), Connect (Meta, with the Connect SDK data), Disconnect (any type), Get, Get Many, Get WhatsApp Web Status, Get WhatsApp Web Device, Request WhatsApp Web Phone Code |
+| Message | Send Text, Image, Video, Audio, Document, Sticker, Contact, Location, Link (with preview), Reaction, Template, Interactive Button and Interactive Action; Edit; Forward; Delete |
+| Chat | Update (mark as read or unread, archive, unarchive, pin, unpin, mute, unmute), Clear, Delete |
+| Contact | Get Many, Get, Check Numbers |
+| Group | Get Many, Get, Get Invite Link |
+| Label | Get Many, Add to Chat, Remove From Chat |
+| Template | Get Many WABAs, Get Many, Create, Update, Sync, Delete |
+| Webhook | Create, Get Many, Get, Delete (channel or workspace scope), Reactivate, Get Deliveries, Resend Delivery |
 
-All message operations send through `POST /v1/channels/{channelId}/messages`:
+Notes:
 
-- Send Text;
-- Send Audio;
-- Send Contact;
-- Send Image;
-- Send Interactive Action;
-- Send Interactive Button;
-- Send Sticker;
-- Send Template;
-- Send Video.
+- Free-form messages need an open WhatsApp 24-hour conversation window. Outside it, send an
+  approved template first.
+- Some operations depend on the channel type, as documented by Z-API Omni: contacts, groups,
+  chat actions and labels are WhatsApp Web features, Edit works on WhatsApp Web and
+  Telegram, and Channel Get and Get Many need the ENTERPRISE role. The API answers with an
+  error when a channel does not support an action.
+- Get Many operations return one item per result. Use **Return All** or **Limit** to control
+  paging. An empty list produces no items; enable **Always Output Data** in the node
+  settings if the next node must run anyway.
+- Phone numbers accept common formatting (`+`, spaces, parentheses, dots and hyphens), which
+  is removed before sending. The node only enforces the E.164 maximum of 15 digits.
+- Interactive buttons offer visual editors and a JSON mode for dynamic arrays. Template
+  components are JSON, because Meta's component schema varies by template type.
 
-Enter the Z-API Omni **Channel ID** manually. Expressions are supported. Free-form
-messages require an open WhatsApp 24-hour conversation window; outside that window,
-send an approved template first.
+## Trigger
 
-Interactive buttons use reorderable visual editors by default. Reply messages accept
-one to three buttons with unique IDs. Action buttons provide URL and Call types with
-conditional fields. Both operations also provide a JSON mode for dynamic arrays and
-advanced expressions.
+The **Z-API Omni Trigger** node starts a workflow when Z-API Omni sends a webhook event.
 
-Contact phone numbers can be entered with a visual list or as a comma-separated list.
-Common formatting characters such as `+`, spaces, parentheses, dots, and hyphens are
-removed before the number is sent. The node requires digits after normalization and
-enforces only the E.164 maximum of 15 digits; Z-API Omni remains responsible for
-validating whether the complete DDI + DDD + number is routable.
+- **Scope: Channel** receives the events of one channel: Message Received, Message Status,
+  Message Delivery, Received Status, Received and Delivery, Connected, Disconnected,
+  Presence, Initial Data and Block.
+- **Scope: Workspace** receives template, billing and account events: Template Status
+  Updated, Template Category Updated, Channel Disconnected, Account Restriction and the
+  billing events.
 
-Thumbnail media type provides the documented JPEG and MP4 suggestions plus a Custom
-option for other MIME types accepted by Z-API Omni. When a Thumbnail URL is added,
-Thumbnail MIME Type must also be added. Custom values must use the `type/subtype`
-format, for example `image/png`. Template components remain JSON because Meta's
-component schema varies by template type.
+When the workflow is activated, the node creates a webhook in Z-API Omni with the n8n
+webhook URL, the selected events and HMAC signing enabled, and keeps the signing secret
+returned by the API in the workflow static data. When the workflow is deactivated, the node
+deletes the webhook. A webhook left behind with the same URL is replaced on activation,
+because its secret can no longer be read.
 
-Development builds that predate the Options collections stored `caption`,
-`interactiveHeader`, `interactiveFooter`, `thumbnailUrl`, and `thumbnailMimeType` at
-the node root. These fields remain recognized as hidden compatibility parameters and
-are used only when their replacement inside Options was not explicitly configured.
-New workflows should use Options.
+Each request is checked before the workflow starts, as described in
+[HMAC signing](https://developer.omni.z-api.io/en/webhooks/signature):
 
-### Template
+- the `x-webhook-signature` header (`t={unix},v1={hex}`) must be the HMAC-SHA256 of
+  `t\ntopic\npartition\noffset\nbody`, keyed with the secret, where `topic`, `partition` and
+  `offset` come from the `x-idempotency-key` header and `body` is the uncompressed body.
+  Bodies of 1024 bytes or more arrive gzip-compressed and n8n decompresses them before the
+  check;
+- `t` must be within **5 minutes (300 seconds)** of the n8n server clock, in either
+  direction, which refuses replayed requests. Keep the server clock synchronized (NTP);
+- any other request gets `401` and does not start the workflow.
 
-- Get Many WABAs;
-- Get Many;
-- Create;
-- Update;
-- Sync;
-- Delete.
+The output has one item per event in the request body.
 
-`Get Many` returns one n8n item per template. An empty API list produces no output
-items; enable n8n's **Always Output Data** setting when the following branch must run
-for an empty list. `Sync` returns the complete synchronization response as one item.
+Z-API Omni only delivers to public URLs whose host resolves to public addresses, so the n8n
+webhook URL (`WEBHOOK_URL`) must be reachable from the internet. The test URL used by
+**Listen for test event** follows the same rule.
 
-During integration testing, `GET /whatsapp/businesses` returned an empty list even
-with a connected Meta channel. Z-API Omni confirmed that it was investigating the
-backend behavior. Until a production fix is confirmed, an empty **Get Many WABAs**
-result may reflect this known limitation rather than a credential permission issue.
+## Compatibility
+
+- Tested with n8n 3.7.9 (self-hosted, Docker), including the trigger with simulated signed
+  requests, plain and gzip-compressed.
+- Built with `n8n-workflow` 2.31 and `@n8n/node-cli` 1.7.5. No runtime dependencies.
+
+## Migrating from @zapi-omni/n8n-nodes-hubmessage
+
+This package replaces `@zapi-omni/n8n-nodes-hubmessage`. The npm package name is part of
+the n8n node type, so workflows are not migrated automatically:
+
+1. Install `@omnizapi/n8n-nodes-omni`.
+2. In each workflow, replace the old **Z-API Omni** node with the new one and fill in the
+   same fields. The **Channel** field is now a selector; choose **By ID** to keep a typed ID
+   or an expression.
+3. Uninstall `@zapi-omni/n8n-nodes-hubmessage`.
+
+The credential type keeps its name (`zapiOmniApi`), so existing **Z-API Omni API**
+credentials keep working. The credential test now uses `GET /v1/webhooks` instead of
+`GET /whatsapp/businesses`, so it also passes for workspaces without a Meta WhatsApp
+account.
 
 ## Development
 
 ```bash
-npm install
+npm ci
 npm run lint
 npm test
 ```
 
-Methods, paths, and payloads are validated against the official documentation at
-[developer.omni.z-api.io](https://developer.omni.z-api.io/).
+Methods, paths and payloads follow the public documentation at
+[developer.omni.z-api.io](https://developer.omni.z-api.io/). Changes are listed in
+[CHANGELOG.md](CHANGELOG.md).
+
+## Resources
+
+- [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
+- [Z-API Omni documentation](https://developer.omni.z-api.io/)
+- [Webhooks](https://developer.omni.z-api.io/en/webhooks/introduction) and
+  [HMAC signing](https://developer.omni.z-api.io/en/webhooks/signature)
 
 ## License
 

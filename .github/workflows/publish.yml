@@ -1,9 +1,17 @@
+# Publishes @omnizapi/n8n-nodes-omni to npm with a provenance statement when a GitHub
+# release is published. It never runs on a push to a branch.
+#
+# Authentication: npm Trusted Publishing (OIDC) is preferred. Configure it on npmjs.com
+# under the package settings → Trusted Publisher → GitHub Actions, with repository
+# Z-API/n8n-nodes-omni and workflow publish.yml, and leave the NPM_TOKEN secret unset.
+# If NPM_TOKEN is set, it is used instead. Either way `npm run release` (n8n-node release)
+# publishes with NPM_CONFIG_PROVENANCE=true when it runs inside GitHub Actions.
+
 name: Publish to npm
 
 on:
   release:
     types: [published]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,8 +29,20 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: "24"
-          registry-url: https://registry.npmjs.org/
           package-manager-cache: false
+
+      # Trusted Publishing needs npm 11.5.1 or later.
+      - name: Update npm
+        run: npm install -g npm@^11.5.1
+
+      - name: Check that the release tag matches package.json
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$tag" != "$version" ]; then
+            echo "Release tag $GITHUB_REF_NAME does not match package.json version $version" >&2
+            exit 1
+          fi
 
       - name: Install dependencies
         run: npm ci
@@ -37,6 +57,10 @@ jobs:
         run: npm pack --dry-run
 
       - name: Publish package
-        run: npm run release
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+          fi
+          npm run release
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
