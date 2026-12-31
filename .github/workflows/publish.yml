@@ -1,5 +1,6 @@
-# Publishes @zapi-omni/n8n-nodes-hubmessage to npm with a provenance statement when a GitHub
-# release is published. It never runs on a push to a branch.
+# Publishes the same build to npm under two names, @zapi-omni/n8n-nodes-hubmessage (the one
+# verified in the n8n catalog) and @omnizapi/n8n-nodes-omni, with a provenance statement, when
+# a GitHub release is published. Both packages need the Trusted Publisher below. It never runs on a push to a branch.
 #
 # Authentication: npm Trusted Publishing (OIDC) is preferred. Configure it on npmjs.com
 # under the package settings → Trusted Publisher → GitHub Actions, with repository
@@ -64,5 +65,10 @@ jobs:
             npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
           fi
           npm run release
+          # Same build, second name. n8n-node prerelease (prepublishOnly) only allows publishing
+          # with RELEASE_MODE set, as `n8n-node release` does in CI.
+          npm pkg set name=@omnizapi/n8n-nodes-omni
+          RELEASE_MODE=true NPM_CONFIG_PROVENANCE=true npm publish
+          git checkout -- package.json
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

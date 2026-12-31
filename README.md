@@ -1,8 +1,9 @@
 # @zapi-omni/n8n-nodes-hubmessage
 
 This is the official Z-API Omni package for n8n, verified in the n8n node catalog.
-`@omnizapi/n8n-nodes-omni` is deprecated in favor of this package: it shipped the same code
-under another name between versions 1.0.0 and 1.0.1 and receives no further releases.
+The same code is also published as `@omnizapi/n8n-nodes-omni`: every release goes out under
+both names with the same version, so either package gets the same nodes and fixes. Prefer
+`@zapi-omni/n8n-nodes-hubmessage` for new installs.
 
 This is an n8n community node. It lets you use [Z-API Omni](https://developer.omni.z-api.io/)
 in your n8n workflows: send and manage messages on WhatsApp (Z-API and the official Meta
@@ -189,10 +190,11 @@ now a selector (From List or By ID); IDs saved as plain text by 0.x are still ac
 credential test now uses `GET /v1/webhooks` instead of `GET /whatsapp/businesses`, so it also
 passes for workspaces without a Meta WhatsApp account.
 
-### From @omnizapi/n8n-nodes-omni (deprecated)
+### Switching from @omnizapi/n8n-nodes-omni
 
-The npm package name is part of the n8n node type, so workflows are not migrated
-automatically:
+Both packages keep receiving the same releases, so there is no need to switch. If you want
+to, note that the npm package name is part of the n8n node type, so workflows are not
+migrated automatically:
 
 1. Install `@zapi-omni/n8n-nodes-hubmessage`.
 2. In each workflow, replace the **Z-API Omni** and **Z-API Omni Trigger** nodes from

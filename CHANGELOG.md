@@ -4,14 +4,14 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] - Unreleased
+## [1.0.2] - Unreleased
 
 ### Changed
 
 - Published again as `@zapi-omni/n8n-nodes-hubmessage`, the package verified in the n8n
-  catalog, now from `github.com/Z-API/n8n-nodes-omni` with npm provenance. It includes
-  everything in `@omnizapi/n8n-nodes-omni` 1.0.1, which is deprecated in favor of this
-  package, plus the operations listed under Added. Workflows and credentials created with 0.3.0 keep working; see the upgrade notes
+  catalog, now from `github.com/Z-API/n8n-nodes-omni` with npm provenance. Every release is
+  also published as `@omnizapi/n8n-nodes-omni` with the same version. It includes everything
+  in `@omnizapi/n8n-nodes-omni` 1.0.1, plus the operations listed under Added. Workflows and credentials created with 0.3.0 keep working; see the upgrade notes
   in the README.
 - The credential test uses `GET /v1/webhooks`, which works for every workspace, instead of
   `GET /whatsapp/businesses`.
