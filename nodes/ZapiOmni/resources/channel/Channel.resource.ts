@@ -1,12 +1,16 @@
-import type {
-	IDataObject,
-	IExecuteFunctions,
-	INodeProperties,
-} from 'n8n-workflow';
+import type { IDataObject, IExecuteFunctions, INodeProperties } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 
 import { zapiOmniApiRequest } from '../../transport/ZapiOmniApiRequest';
 import type { ZapiOmniChannelOperation } from '../../types';
+import {
+	channelIdProperty,
+	channelPath,
+	getRequiredString,
+	request,
+	returnAllProperties,
+	segment,
+} from '../common';
 
 const CHANNELS_ENDPOINT = '/v1/channels';
 
@@ -35,6 +39,42 @@ export const channelProperties: INodeProperties[] = [
 				action: 'Create a channel',
 				description: 'Create a new Z-API Omni channel',
 			},
+			{
+				name: 'Disconnect',
+				value: 'disconnect',
+				action: 'Disconnect a channel',
+				description: 'Disconnect a channel of any type',
+			},
+			{
+				name: 'Get',
+				value: 'get',
+				action: 'Get a channel',
+				description: 'Get a channel and its webhooks (requires the ENTERPRISE role)',
+			},
+			{
+				name: 'Get Many',
+				value: 'getMany',
+				action: 'Get many channels',
+				description: 'List the channels of the workspace (requires the ENTERPRISE role)',
+			},
+			{
+				name: 'Get WhatsApp Web Device',
+				value: 'getWebDevice',
+				action: 'Get the linked device',
+				description: 'Get the phone connected to a WhatsApp Web channel',
+			},
+			{
+				name: 'Get WhatsApp Web Status',
+				value: 'getWebStatus',
+				action: 'Get the connection status',
+				description: 'Check whether a WhatsApp Web channel is connected',
+			},
+			{
+				name: 'Request WhatsApp Web Phone Code',
+				value: 'requestPhoneCode',
+				action: 'Request a phone pairing code',
+				description: 'Get the code that links a number to a WhatsApp Web channel without the QR code',
+			},
 		],
 	},
 	{
@@ -50,20 +90,30 @@ export const channelProperties: INodeProperties[] = [
 			},
 		},
 	},
+	channelIdProperty('channel', [
+		'connect',
+		'disconnect',
+		'get',
+		'getWebDevice',
+		'getWebStatus',
+		'requestPhoneCode',
+	]),
 	{
-		displayName: 'Channel ID',
-		name: 'channelId',
+		displayName: 'Phone Number',
+		name: 'phone',
 		type: 'string',
 		default: '',
 		required: true,
-		description: 'ID returned by the Create Channel operation',
+		placeholder: '5511999999999',
+		description: 'Number to link, digits only, with country code and area code (10 to 15 digits)',
 		displayOptions: {
 			show: {
 				resource: ['channel'],
-				operation: ['connect'],
+				operation: ['requestPhoneCode'],
 			},
 		},
 	},
+	...returnAllProperties('channel', ['getMany']),
 	{
 		displayName: 'WABA ID',
 		name: 'wabaId',
@@ -153,23 +203,13 @@ export const channelProperties: INodeProperties[] = [
 				name: 'WhatsApp (Meta Official API)',
 				value: 'META_WHATSAPP',
 			},
+			{
+				name: 'WhatsApp Web',
+				value: 'Z_API_WHATSAPP',
+			},
 		],
 	},
 ];
-
-function getRequiredString(
-	context: IExecuteFunctions,
-	name: string,
-	itemIndex: number,
-	displayName: string,
-): string {
-	const value = String(context.getNodeParameter(name, itemIndex, '')).trim();
-	if (!value) {
-		throw new NodeOperationError(context.getNode(), `${displayName} is required`, { itemIndex });
-	}
-
-	return value;
-}
 
 async function createChannel(
 	context: IExecuteFunctions,
@@ -188,7 +228,6 @@ async function connectChannel(
 	context: IExecuteFunctions,
 	itemIndex: number,
 ): Promise<IDataObject> {
-	const channelId = getRequiredString(context, 'channelId', itemIndex, 'Channel ID');
 	const wabaId = getRequiredString(context, 'wabaId', itemIndex, 'WABA ID');
 	const phoneId = getRequiredString(context, 'phoneId', itemIndex, 'Phone ID');
 	const code = getRequiredString(context, 'code', itemIndex, 'Authorization Code');
@@ -197,7 +236,7 @@ async function connectChannel(
 	return (await zapiOmniApiRequest.call(
 		context,
 		'POST',
-		`/v1/channels/${encodeURIComponent(channelId)}/connect`,
+		channelPath(context, itemIndex, '/connect'),
 		itemIndex,
 		{
 			wabaId,
@@ -206,6 +245,30 @@ async function connectChannel(
 			coexistence,
 		},
 	)) as IDataObject;
+}
+
+async function getManyChannels(
+	context: IExecuteFunctions,
+	itemIndex: number,
+): Promise<IDataObject[]> {
+	const returnAll = context.getNodeParameter('returnAll', itemIndex, false) as boolean;
+	const limit = returnAll ? Infinity : (context.getNodeParameter('limit', itemIndex, 50) as number);
+	const results: IDataObject[] = [];
+	for (let page = 0; results.length < limit; page++) {
+		const response = (await zapiOmniApiRequest.call(
+			context,
+			'GET',
+			CHANNELS_ENDPOINT,
+			itemIndex,
+			undefined,
+			{ page, pageSize: 100 },
+		)) as IDataObject;
+		const content = (response?.content as IDataObject[] | undefined) ?? [];
+		results.push(...content);
+		const totalPage = typeof response?.totalPage === 'number' ? response.totalPage : 0;
+		if (content.length === 0 || page + 1 >= totalPage) break;
+	}
+	return returnAll ? results : results.slice(0, limit);
 }
 
 export async function executeChannel(
@@ -219,6 +282,46 @@ export async function executeChannel(
 
 	if (operation === 'create') {
 		return [await createChannel(this, itemIndex)];
+	}
+
+	if (operation === 'disconnect') {
+		return await request(this, itemIndex, 'PUT', channelPath(this, itemIndex, '/disconnect-any'));
+	}
+
+	if (operation === 'get') {
+		return await request(this, itemIndex, 'GET', channelPath(this, itemIndex));
+	}
+
+	if (operation === 'getMany') {
+		return await getManyChannels(this, itemIndex);
+	}
+
+	if (operation === 'getWebDevice') {
+		return await request(this, itemIndex, 'GET', channelPath(this, itemIndex, '/zapi/device'));
+	}
+
+	if (operation === 'getWebStatus') {
+		return await request(this, itemIndex, 'GET', channelPath(this, itemIndex, '/zapi/status'));
+	}
+
+	if (operation === 'requestPhoneCode') {
+		const phone = getRequiredString(this, 'phone', itemIndex, 'Phone Number').replace(
+			/[+\s().-]/gu,
+			'',
+		);
+		if (!/^\d{10,15}$/u.test(phone)) {
+			throw new NodeOperationError(
+				this.getNode(),
+				'Phone Number must have 10 to 15 digits after formatting is removed',
+				{ itemIndex },
+			);
+		}
+		return await request(
+			this,
+			itemIndex,
+			'GET',
+			channelPath(this, itemIndex, `/zapi/phone-code/${segment(phone)}`),
+		);
 	}
 
 	throw new NodeOperationError(this.getNode(), `Unsupported Channel operation: ${String(operation)}`, {

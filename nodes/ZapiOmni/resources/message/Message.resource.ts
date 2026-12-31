@@ -4,21 +4,34 @@ import { NodeOperationError } from 'n8n-workflow';
 import { templateLanguageOptions } from '../../TemplateLanguages';
 import type { ZapiOmniMessageOperation } from '../../types';
 import { zapiOmniApiRequest } from '../../transport/ZapiOmniApiRequest';
+import { channelIdProperty, channelPath, getChannelId, segment } from '../common';
 
-const allMessageOperations: ZapiOmniMessageOperation[] = [
+const sendMessageOperations: ZapiOmniMessageOperation[] = [
 	'sendAudio',
 	'sendContact',
+	'sendDocument',
 	'sendImage',
 	'sendInteractiveAction',
 	'sendInteractiveButton',
+	'sendLink',
+	'sendLocation',
+	'sendReaction',
 	'sendSticker',
 	'sendTemplate',
 	'sendText',
 	'sendVideo',
 ];
 
+const allMessageOperations: ZapiOmniMessageOperation[] = [
+	'delete',
+	'edit',
+	'forward',
+	...sendMessageOperations,
+];
+
 const mediaMessageOperations: ZapiOmniMessageOperation[] = [
 	'sendAudio',
+	'sendDocument',
 	'sendImage',
 	'sendSticker',
 	'sendVideo',
@@ -38,6 +51,24 @@ export const messageProperties: INodeProperties[] = [
 		},
 		options: [
 			{
+				name: 'Delete',
+				value: 'delete',
+				action: 'Delete a message',
+				description: 'Delete a message for everyone',
+			},
+			{
+				name: 'Edit',
+				value: 'edit',
+				action: 'Edit a message',
+				description: 'Replace the text of a sent text message (WhatsApp Web and Telegram)',
+			},
+			{
+				name: 'Forward',
+				value: 'forward',
+				action: 'Forward a message',
+				description: 'Forward a message to another recipient',
+			},
+			{
 				name: 'Send Audio',
 				value: 'sendAudio',
 				action: 'Send an audio message',
@@ -48,6 +79,12 @@ export const messageProperties: INodeProperties[] = [
 				value: 'sendContact',
 				action: 'Send a contact',
 				description: 'Send a contact with one or more phone numbers',
+			},
+			{
+				name: 'Send Document',
+				value: 'sendDocument',
+				action: 'Send a document',
+				description: 'Send a file from a public HTTPS URL with an optional name and caption',
 			},
 			{
 				name: 'Send Image',
@@ -66,6 +103,24 @@ export const messageProperties: INodeProperties[] = [
 				value: 'sendInteractiveButton',
 				action: 'Send reply buttons',
 				description: 'Send up to three quick-reply buttons with optional image or video',
+			},
+			{
+				name: 'Send Link',
+				value: 'sendLink',
+				action: 'Send a link with preview',
+				description: 'Send text with a link preview',
+			},
+			{
+				name: 'Send Location',
+				value: 'sendLocation',
+				action: 'Send a location',
+				description: 'Send a map pin with an optional name and address',
+			},
+			{
+				name: 'Send Reaction',
+				value: 'sendReaction',
+				action: 'React to a message',
+				description: 'React to a message with an emoji',
 			},
 			{
 				name: 'Send Sticker',
@@ -93,21 +148,7 @@ export const messageProperties: INodeProperties[] = [
 			},
 		],
 	},
-	{
-		displayName: 'Channel ID',
-		name: 'channelId',
-		type: 'string',
-		default: '',
-		required: true,
-		placeholder: 'YOUR_CHANNEL_ID',
-		description: 'ID of the connected Z-API Omni channel used to send the message',
-		displayOptions: {
-			show: {
-				resource: ['message'],
-				operation: allMessageOperations,
-			},
-		},
-	},
+	channelIdProperty('message', allMessageOperations, 'Connected Z-API Omni channel used to send the message'),
 	{
 		displayName: 'Recipient',
 		name: 'recipient',
@@ -119,7 +160,7 @@ export const messageProperties: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['message'],
-				operation: allMessageOperations,
+				operation: [...sendMessageOperations, 'forward'],
 			},
 		},
 	},
@@ -136,7 +177,7 @@ export const messageProperties: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['message'],
-				operation: ['sendText'],
+				operation: ['edit', 'sendLink', 'sendText'],
 			},
 		},
 	},
@@ -1027,6 +1068,179 @@ export const messageProperties: INodeProperties[] = [
 			},
 		},
 	},
+	{
+		displayName: 'Message ID',
+		name: 'messageId',
+		type: 'string',
+		default: '',
+		required: true,
+		description: 'The messageId returned when the message was sent, or the ID received in the webhook',
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['delete', 'edit', 'forward', 'sendReaction'],
+			},
+		},
+	},
+	{
+		displayName: 'Emoji',
+		name: 'reaction',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: '👍',
+		description: 'A single emoji',
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendReaction'],
+			},
+		},
+	},
+	{
+		displayName: 'Link URL',
+		name: 'linkUrl',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'https://example.com',
+		description: 'URL shown in the preview',
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendLink'],
+			},
+		},
+	},
+	{
+		displayName: 'Options',
+		name: 'linkOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		options: [
+			{
+				displayName: 'Description',
+				name: 'description',
+				type: 'string',
+				default: '',
+				description: 'Preview description',
+			},
+			{
+				displayName: 'Thumbnail URL',
+				name: 'thumbnail',
+				type: 'string',
+				default: '',
+				description: 'Preview image URL',
+			},
+			{
+				displayName: 'Title',
+				name: 'title',
+				type: 'string',
+				default: '',
+				description: 'Preview title',
+			},
+		],
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendLink'],
+			},
+		},
+	},
+	{
+		displayName: 'Options',
+		name: 'documentOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		options: [
+			{
+				displayName: 'Caption',
+				name: 'caption',
+				type: 'string',
+				default: '',
+				description: 'Caption shown with the file',
+			},
+			{
+				displayName: 'Extension',
+				name: 'extension',
+				type: 'string',
+				default: '',
+				placeholder: 'pdf',
+				description: 'File extension without the dot; it defines the icon and is needed for the file name to show',
+			},
+			{
+				displayName: 'File Name',
+				name: 'name',
+				type: 'string',
+				default: '',
+				description: 'File name without the extension',
+			},
+		],
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendDocument'],
+			},
+		},
+	},
+	{
+		displayName: 'Latitude',
+		name: 'latitude',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: '-23.5505',
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendLocation'],
+			},
+		},
+	},
+	{
+		displayName: 'Longitude',
+		name: 'longitude',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: '-46.6333',
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendLocation'],
+			},
+		},
+	},
+	{
+		displayName: 'Options',
+		name: 'locationOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		options: [
+			{
+				displayName: 'Address',
+				name: 'address',
+				type: 'string',
+				default: '',
+			},
+			{
+				displayName: 'Name',
+				name: 'name',
+				type: 'string',
+				default: '',
+				description: 'Place name',
+			},
+		],
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendLocation'],
+			},
+		},
+	},
 ];
 
 function getRequiredString(
@@ -1140,7 +1354,7 @@ function getMessageTarget(
 	context: IExecuteFunctions,
 	itemIndex: number,
 ): { channelId: string; recipient: string } {
-	const channelId = getRequiredString(context, 'channelId', itemIndex, 'Channel ID');
+	const channelId = getChannelId(context, itemIndex);
 	const recipient = normalizeAndValidatePhoneNumber(
 		context,
 		getRequiredString(context, 'recipient', itemIndex, 'Recipient'),
@@ -1210,11 +1424,19 @@ async function sendText(context: IExecuteFunctions, itemIndex: number): Promise<
 async function sendMedia(
 	context: IExecuteFunctions,
 	itemIndex: number,
-	type: 'AUDIO' | 'IMAGE' | 'STICKER' | 'VIDEO',
+	type: 'AUDIO' | 'DOCUMENT' | 'IMAGE' | 'STICKER' | 'VIDEO',
 ): Promise<IDataObject> {
 	const attachment: IDataObject = {
 		url: getMediaUrl(context, itemIndex),
 	};
+
+	if (type === 'DOCUMENT') {
+		const documentOptions = getOptions(context, 'documentOptions', itemIndex, 'Options');
+		for (const key of ['name', 'extension', 'caption']) {
+			const value = String(documentOptions[key] ?? '').trim();
+			if (value) attachment[key] = key === 'extension' ? value.replace(/^\./u, '') : value;
+		}
+	}
 
 	if (type === 'IMAGE' || type === 'VIDEO') {
 		const mediaOptions = getOptions(context, 'mediaOptions', itemIndex, 'Options');
@@ -1805,13 +2027,136 @@ async function sendInteractiveButton(
 	});
 }
 
+function getStringOptions(options: IDataObject, keys: string[]): IDataObject {
+	const result: IDataObject = {};
+	for (const key of keys) {
+		const value = String(options[key] ?? '').trim();
+		if (value) result[key] = value;
+	}
+	return result;
+}
+
+async function sendLink(context: IExecuteFunctions, itemIndex: number): Promise<IDataObject> {
+	const message = getRequiredString(context, 'message', itemIndex, 'Message');
+	const url = getRequiredString(context, 'linkUrl', itemIndex, 'Link URL');
+	validateHttpUrl(context, url, itemIndex, 'Link URL');
+	const linkOptions = getOptions(context, 'linkOptions', itemIndex, 'Options');
+	return await sendMessage(context, itemIndex, {
+		type: 'LINK',
+		body: {
+			message,
+			url,
+			...getStringOptions(linkOptions, ['title', 'description', 'thumbnail']),
+		},
+	});
+}
+
+async function sendLocation(context: IExecuteFunctions, itemIndex: number): Promise<IDataObject> {
+	const coordinates: IDataObject = {};
+	for (const [name, displayName, max] of [
+		['latitude', 'Latitude', 90],
+		['longitude', 'Longitude', 180],
+	] as const) {
+		const value = getRequiredString(context, name, itemIndex, displayName);
+		const number = Number(value);
+		if (!Number.isFinite(number) || Math.abs(number) > max) {
+			throw new NodeOperationError(
+				context.getNode(),
+				`${displayName} must be a number between -${max} and ${max}`,
+				{ itemIndex },
+			);
+		}
+		// The API takes coordinates as text.
+		coordinates[name] = value;
+	}
+	const locationOptions = getOptions(context, 'locationOptions', itemIndex, 'Options');
+	return await sendMessage(context, itemIndex, {
+		type: 'LOCATION',
+		attachments: [{ ...coordinates, ...getStringOptions(locationOptions, ['name', 'address']) }],
+	});
+}
+
+async function sendReaction(context: IExecuteFunctions, itemIndex: number): Promise<IDataObject> {
+	return await sendMessage(context, itemIndex, {
+		type: 'REACTION',
+		body: {
+			id: getRequiredString(context, 'messageId', itemIndex, 'Message ID'),
+			message: getRequiredString(context, 'reaction', itemIndex, 'Emoji'),
+		},
+	});
+}
+
+function messagePath(context: IExecuteFunctions, itemIndex: number, suffix = ''): string {
+	const messageId = getRequiredString(context, 'messageId', itemIndex, 'Message ID');
+	return channelPath(context, itemIndex, `/messages/${segment(messageId)}${suffix}`);
+}
+
+async function editMessage(context: IExecuteFunctions, itemIndex: number): Promise<IDataObject> {
+	const message = getRequiredString(context, 'message', itemIndex, 'Message');
+	return (await zapiOmniApiRequest.call(
+		context,
+		'PUT',
+		messagePath(context, itemIndex),
+		itemIndex,
+		{ content: { type: 'TEXT', body: { message } } },
+	)) as IDataObject;
+}
+
+async function deleteMessage(context: IExecuteFunctions, itemIndex: number): Promise<IDataObject> {
+	return ((await zapiOmniApiRequest.call(
+		context,
+		'DELETE',
+		messagePath(context, itemIndex),
+		itemIndex,
+	)) as IDataObject | undefined) ?? { success: true };
+}
+
+async function forwardMessage(context: IExecuteFunctions, itemIndex: number): Promise<IDataObject> {
+	const { recipient } = getMessageTarget(context, itemIndex);
+	return (await zapiOmniApiRequest.call(
+		context,
+		'POST',
+		messagePath(context, itemIndex, '/forward'),
+		itemIndex,
+		{ recipient: { identifier: recipient } },
+	)) as IDataObject;
+}
+
 export async function executeMessage(
 	this: IExecuteFunctions,
 	itemIndex: number,
 	operation: ZapiOmniMessageOperation,
 ): Promise<IDataObject> {
+	if (operation === 'delete') {
+		return await deleteMessage(this, itemIndex);
+	}
+
+	if (operation === 'edit') {
+		return await editMessage(this, itemIndex);
+	}
+
+	if (operation === 'forward') {
+		return await forwardMessage(this, itemIndex);
+	}
+
 	if (operation === 'sendAudio') {
 		return await sendMedia(this, itemIndex, 'AUDIO');
+	}
+
+	if (operation === 'sendDocument') {
+		return await sendMedia(this, itemIndex, 'DOCUMENT');
+	}
+
+	if (operation === 'sendLink') {
+		return await sendLink(this, itemIndex);
+	}
+
+	if (operation === 'sendLocation') {
+		return await sendLocation(this, itemIndex);
+	}
+
+	if (operation === 'sendReaction') {
+		return await sendReaction(this, itemIndex);
 	}
 
 	if (operation === 'sendContact') {

@@ -25,7 +25,7 @@ function normalizeParameters(rawParameters, description, itemIndex) {
 	const node = {
 		id: `zapi-omni-test-node-${itemIndex}`,
 		name: 'ZapiOmni',
-		type: '@zapi-omni/n8n-nodes-hubmessage.zapiOmni',
+		type: '@omnizapi/n8n-nodes-omni.zapiOmni',
 		typeVersion: 1,
 		position: [0, 0],
 		parameters: rawParameters,
@@ -96,14 +96,14 @@ function createExecuteContext(rawParameters, recipients, requestHandler, continu
 	};
 }
 
-test('resource selector is separated into Channel, Message, and Template', () => {
+test('resource selector lists every resource', () => {
 	const description = new ZapiOmni().description;
 	const resource = description.properties.find((property) => property.name === 'resource');
 
 	assert.ok(resource);
 	assert.deepEqual(
 		resource.options.map((option) => option.value),
-		['channel', 'message', 'template'],
+		['channel', 'chat', 'contact', 'group', 'label', 'message', 'template', 'webhook'],
 	);
 
 	const channelOperation = description.properties.find(
@@ -114,7 +114,16 @@ test('resource selector is separated into Channel, Message, and Template', () =>
 	assert.ok(channelOperation);
 	assert.deepEqual(
 		channelOperation.options.map((option) => option.value),
-		['connect', 'create'],
+		[
+			'connect',
+			'create',
+			'disconnect',
+			'get',
+			'getMany',
+			'getWebDevice',
+			'getWebStatus',
+			'requestPhoneCode',
+		],
 	);
 
 	const messageOperation = description.properties.find(
@@ -126,11 +135,18 @@ test('resource selector is separated into Channel, Message, and Template', () =>
 	assert.deepEqual(
 		messageOperation.options.map((option) => option.value),
 		[
+			'delete',
+			'edit',
+			'forward',
 			'sendAudio',
 			'sendContact',
+			'sendDocument',
 			'sendImage',
 			'sendInteractiveAction',
 			'sendInteractiveButton',
+			'sendLink',
+			'sendLocation',
+			'sendReaction',
 			'sendSticker',
 			'sendTemplate',
 			'sendText',
@@ -144,10 +160,13 @@ test('resource selector is separated into Channel, Message, and Template', () =>
 			property.displayOptions?.show?.resource?.includes('message'),
 	);
 	assert.ok(channelSelector);
-	assert.equal(channelSelector.displayName, 'Channel ID');
-	assert.equal(channelSelector.type, 'string');
+	assert.equal(channelSelector.displayName, 'Channel');
+	assert.equal(channelSelector.type, 'resourceLocator');
 	assert.equal(channelSelector.required, true);
-	assert.equal(channelSelector.typeOptions, undefined);
+	assert.deepEqual(
+		channelSelector.modes.map((mode) => mode.name),
+		['list', 'id'],
+	);
 
 	const templateOperation = description.properties.find(
 		(property) =>
@@ -372,7 +391,7 @@ test('visual message fields pass n8n parameter validation', () => {
 			{
 				id: 'zapi-omni-test-node',
 				name: 'ZapiOmni',
-				type: '@zapi-omni/n8n-nodes-hubmessage.zapiOmni',
+				type: '@omnizapi/n8n-nodes-omni.zapiOmni',
 				typeVersion: 1,
 				position: [0, 0],
 				parameters,

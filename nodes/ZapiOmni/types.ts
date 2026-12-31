@@ -1,13 +1,36 @@
-export type ZapiOmniResource = 'channel' | 'message' | 'template';
+export type ZapiOmniResource =
+	| 'channel'
+	| 'chat'
+	| 'contact'
+	| 'group'
+	| 'label'
+	| 'message'
+	| 'template'
+	| 'webhook';
 
-export type ZapiOmniChannelOperation = 'connect' | 'create';
+export type ZapiOmniChannelOperation =
+	| 'connect'
+	| 'create'
+	| 'disconnect'
+	| 'get'
+	| 'getMany'
+	| 'getWebDevice'
+	| 'getWebStatus'
+	| 'requestPhoneCode';
 
 export type ZapiOmniMessageOperation =
+	| 'delete'
+	| 'edit'
+	| 'forward'
 	| 'sendAudio'
 	| 'sendContact'
+	| 'sendDocument'
 	| 'sendImage'
 	| 'sendInteractiveAction'
 	| 'sendInteractiveButton'
+	| 'sendLink'
+	| 'sendLocation'
+	| 'sendReaction'
 	| 'sendSticker'
 	| 'sendTemplate'
 	| 'sendText'

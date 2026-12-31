@@ -1,6 +1,7 @@
 import type {
 	IDataObject,
 	IExecuteFunctions,
+	IHookFunctions,
 	IHttpRequestMethods,
 	IHttpRequestOptions,
 	ILoadOptionsFunctions,
@@ -9,7 +10,7 @@ import type {
 import { NodeApiError, NodeOperationError } from 'n8n-workflow';
 
 const DEFAULT_BASE_URL = 'https://api.omni.z-api.io';
-type ZapiOmniRequestContext = IExecuteFunctions | ILoadOptionsFunctions;
+type ZapiOmniRequestContext = IExecuteFunctions | IHookFunctions | ILoadOptionsFunctions;
 
 function normalizeBaseUrl(value: unknown): string {
 	const baseUrl = String(value ?? DEFAULT_BASE_URL)
