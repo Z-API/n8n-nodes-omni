@@ -38,6 +38,12 @@ export const chatProperties: INodeProperties[] = [
 				description: 'Delete a chat on the device; Z-API Omni keeps the history',
 			},
 			{
+				name: 'Set Note',
+				value: 'setNote',
+				action: 'Set the note of a chat',
+				description: 'Write the note of a chat (WhatsApp Business on WhatsApp Web)',
+			},
+			{
 				name: 'Update',
 				value: 'update',
 				action: 'Update a chat',
@@ -54,7 +60,7 @@ export const chatProperties: INodeProperties[] = [
 		required: true,
 		placeholder: '5511999999999',
 		description: 'Phone number or chat ID, such as 5511999999999 or 120363019502650977-group',
-		displayOptions: show(['clear', 'delete', 'update']),
+		displayOptions: show(['clear', 'delete', 'setNote', 'update']),
 	},
 	{
 		displayName: 'Action',
@@ -73,6 +79,15 @@ export const chatProperties: INodeProperties[] = [
 		],
 		displayOptions: show(['update']),
 	},
+	{
+		displayName: 'Note',
+		name: 'noteText',
+		type: 'string',
+		typeOptions: { rows: 3 },
+		default: '',
+		required: true,
+		displayOptions: show(['setNote']),
+	},
 ];
 
 export async function executeChat(
@@ -85,6 +100,10 @@ export async function executeChat(
 
 	if (operation === 'clear') return await request(this, itemIndex, 'POST', `${path}/clear`);
 	if (operation === 'delete') return await request(this, itemIndex, 'DELETE', path);
+	if (operation === 'setNote') {
+		const text = getRequiredString(this, 'noteText', itemIndex, 'Note');
+		return await request(this, itemIndex, 'PUT', `${path}/note`, { text });
+	}
 	if (operation === 'update') {
 		const action = this.getNodeParameter('chatAction', itemIndex) as string;
 		const state = CHAT_STATES[action];

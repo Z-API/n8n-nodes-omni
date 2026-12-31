@@ -19,6 +19,23 @@ export const labelProperties: INodeProperties[] = [
 				description: 'Add a WhatsApp Business label to a chat',
 			},
 			{
+				name: 'Create',
+				value: 'create',
+				action: 'Create a label',
+				description: 'Create a WhatsApp Business label',
+			},
+			{
+				name: 'Delete',
+				value: 'delete',
+				action: 'Delete a label',
+			},
+			{
+				name: 'Get Colors',
+				value: 'getColors',
+				action: 'Get the label colors',
+				description: 'List the color indexes accepted when creating or updating a label',
+			},
+			{
 				name: 'Get Many',
 				value: 'getMany',
 				action: 'Get many labels',
@@ -29,6 +46,12 @@ export const labelProperties: INodeProperties[] = [
 				value: 'removeFromChat',
 				action: 'Remove a label from a chat',
 				description: 'Remove a WhatsApp Business label from a chat',
+			},
+			{
+				name: 'Update',
+				value: 'update',
+				action: 'Update a label',
+				description: 'Change the name and color of a label',
 			},
 		],
 	},
@@ -52,6 +75,41 @@ export const labelProperties: INodeProperties[] = [
 		description: 'ID returned by the Get Many operation',
 		displayOptions: { show: { resource: ['label'], operation: ['addToChat', 'removeFromChat'] } },
 	},
+	{
+		displayName: 'Label ID',
+		name: 'labelId',
+		type: 'string',
+		default: '',
+		required: true,
+		description: 'ID returned by the Get Many operation',
+		displayOptions: { show: { resource: ['label'], operation: ['delete', 'update'] } },
+	},
+	{
+		displayName: 'Name',
+		name: 'labelName',
+		type: 'string',
+		default: '',
+		required: true,
+		displayOptions: { show: { resource: ['label'], operation: ['create', 'update'] } },
+	},
+	{
+		displayName: 'Options',
+		name: 'labelOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		options: [
+			{
+				displayName: 'Color',
+				name: 'color',
+				type: 'number',
+				typeOptions: { minValue: 0 },
+				default: 0,
+				description: 'Color index, from 0, as returned by the Get Colors operation',
+			},
+		],
+		displayOptions: { show: { resource: ['label'], operation: ['create', 'update'] } },
+	},
 ];
 
 export async function executeLabel(
@@ -69,6 +127,27 @@ export async function executeLabel(
 		const labelId = getRequiredString(this, 'labelId', itemIndex, 'Label ID');
 		const path = channelPath(this, itemIndex, `/chats/${segment(contact)}/labels/${segment(labelId)}`);
 		return await request(this, itemIndex, operation === 'addToChat' ? 'PUT' : 'DELETE', path);
+	}
+
+	if (operation === 'getColors') {
+		const [response] = await request(this, itemIndex, 'GET', channelPath(this, itemIndex, '/labels/colors'));
+		return Array.isArray(response?.content) ? (response.content as IDataObject[]) : [response];
+	}
+
+	if (operation === 'create' || operation === 'update') {
+		const body: IDataObject = { name: getRequiredString(this, 'labelName', itemIndex, 'Name') };
+		const options = this.getNodeParameter('labelOptions', itemIndex, {}) as IDataObject;
+		if (typeof options.color === 'number') body.color = options.color;
+		if (operation === 'create') {
+			return await request(this, itemIndex, 'POST', channelPath(this, itemIndex, '/labels'), body);
+		}
+		const labelId = getRequiredString(this, 'labelId', itemIndex, 'Label ID');
+		return await request(this, itemIndex, 'PUT', channelPath(this, itemIndex, `/labels/${segment(labelId)}`), body);
+	}
+
+	if (operation === 'delete') {
+		const labelId = getRequiredString(this, 'labelId', itemIndex, 'Label ID');
+		return await request(this, itemIndex, 'DELETE', channelPath(this, itemIndex, `/labels/${segment(labelId)}`));
 	}
 
 	throw new NodeOperationError(this.getNode(), `Unsupported Label operation: ${operation}`, {

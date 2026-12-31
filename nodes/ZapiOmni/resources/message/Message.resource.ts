@@ -4,17 +4,23 @@ import { NodeOperationError } from 'n8n-workflow';
 import { templateLanguageOptions } from '../../TemplateLanguages';
 import type { ZapiOmniMessageOperation } from '../../types';
 import { zapiOmniApiRequest } from '../../transport/ZapiOmniApiRequest';
-import { channelIdProperty, channelPath, getChannelId, segment } from '../common';
+import { channelIdProperty, channelPath, getChannelId, request, segment } from '../common';
 
 const sendMessageOperations: ZapiOmniMessageOperation[] = [
 	'sendAudio',
+	'sendCarousel',
 	'sendContact',
+	'sendContacts',
 	'sendDocument',
+	'sendGif',
 	'sendImage',
 	'sendInteractiveAction',
 	'sendInteractiveButton',
 	'sendLink',
 	'sendLocation',
+	'sendOptionList',
+	'sendOtp',
+	'sendPtv',
 	'sendReaction',
 	'sendSticker',
 	'sendTemplate',
@@ -23,16 +29,21 @@ const sendMessageOperations: ZapiOmniMessageOperation[] = [
 ];
 
 const allMessageOperations: ZapiOmniMessageOperation[] = [
+	'chooseOption',
 	'delete',
 	'edit',
 	'forward',
+	'pin',
+	'unpin',
 	...sendMessageOperations,
 ];
 
 const mediaMessageOperations: ZapiOmniMessageOperation[] = [
 	'sendAudio',
 	'sendDocument',
+	'sendGif',
 	'sendImage',
+	'sendPtv',
 	'sendSticker',
 	'sendVideo',
 ];
@@ -50,6 +61,12 @@ export const messageProperties: INodeProperties[] = [
 			},
 		},
 		options: [
+			{
+				name: 'Choose Option',
+				value: 'chooseOption',
+				action: 'Choose an option of a message',
+				description: 'Register a click on a button, list row or template button of a received message (WhatsApp Web)',
+			},
 			{
 				name: 'Delete',
 				value: 'delete',
@@ -69,10 +86,22 @@ export const messageProperties: INodeProperties[] = [
 				description: 'Forward a message to another recipient',
 			},
 			{
+				name: 'Pin',
+				value: 'pin',
+				action: 'Pin a message',
+				description: 'Pin a message in the chat for 24 hours, 7 days or 30 days (WhatsApp Web)',
+			},
+			{
 				name: 'Send Audio',
 				value: 'sendAudio',
 				action: 'Send an audio message',
 				description: 'Send audio from a public URL during the open conversation window',
+			},
+			{
+				name: 'Send Carousel',
+				value: 'sendCarousel',
+				action: 'Send a carousel',
+				description: 'Send cards with media and buttons, side by side (Meta WhatsApp)',
 			},
 			{
 				name: 'Send Contact',
@@ -81,10 +110,22 @@ export const messageProperties: INodeProperties[] = [
 				description: 'Send a contact with one or more phone numbers',
 			},
 			{
+				name: 'Send Contacts',
+				value: 'sendContacts',
+				action: 'Send several contacts',
+				description: 'Send several contacts in one message',
+			},
+			{
 				name: 'Send Document',
 				value: 'sendDocument',
 				action: 'Send a document',
 				description: 'Send a file from a public HTTPS URL with an optional name and caption',
+			},
+			{
+				name: 'Send GIF',
+				value: 'sendGif',
+				action: 'Send a GIF',
+				description: 'Send an animated GIF from a public URL (WhatsApp Web and Telegram)',
 			},
 			{
 				name: 'Send Image',
@@ -117,10 +158,28 @@ export const messageProperties: INodeProperties[] = [
 				description: 'Send a map pin with an optional name and address',
 			},
 			{
+				name: 'Send Option List',
+				value: 'sendOptionList',
+				action: 'Send an option list',
+				description: 'Send a list of sections and options the customer picks with one tap',
+			},
+			{
+				name: 'Send OTP Code',
+				value: 'sendOtp',
+				action: 'Send a code with a copy button',
+				description: 'Send a one-time code with a button that copies it (WhatsApp Web)',
+			},
+			{
 				name: 'Send Reaction',
 				value: 'sendReaction',
 				action: 'React to a message',
 				description: 'React to a message with an emoji',
+			},
+			{
+				name: 'Send Round Video (PTV)',
+				value: 'sendPtv',
+				action: 'Send a round video',
+				description: 'Send a video note, shown in a circle (WhatsApp Web)',
 			},
 			{
 				name: 'Send Sticker',
@@ -145,6 +204,12 @@ export const messageProperties: INodeProperties[] = [
 				value: 'sendVideo',
 				action: 'Send a video message',
 				description: 'Send a video from a public URL with an optional caption',
+			},
+			{
+				name: 'Unpin',
+				value: 'unpin',
+				action: 'Unpin a message',
+				description: 'Unpin a pinned message (WhatsApp Web)',
 			},
 		],
 	},
@@ -601,7 +666,7 @@ export const messageProperties: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['message'],
-				operation: ['sendImage', 'sendVideo'],
+				operation: ['sendGif', 'sendImage', 'sendPtv', 'sendVideo'],
 			},
 		},
 	},
@@ -1078,7 +1143,7 @@ export const messageProperties: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['message'],
-				operation: ['delete', 'edit', 'forward', 'sendReaction'],
+				operation: ['chooseOption', 'delete', 'edit', 'forward', 'pin', 'sendReaction', 'unpin'],
 			},
 		},
 	},
@@ -1238,6 +1303,250 @@ export const messageProperties: INodeProperties[] = [
 			show: {
 				resource: ['message'],
 				operation: ['sendLocation'],
+			},
+		},
+	},
+	{
+		displayName: 'Body Message',
+		name: 'interactiveMessage',
+		type: 'string',
+		typeOptions: {
+			rows: 4,
+		},
+		default: '',
+		required: true,
+		description: 'Main text displayed above the cards or the list button',
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendCarousel', 'sendOptionList'],
+			},
+		},
+	},
+	{
+		displayName: 'Cards',
+		name: 'carouselCards',
+		type: 'json',
+		default:
+			'[\n  {\n    "url": "https://example.com/product.jpg",\n    "mimeType": "image/jpeg",\n    "message": "Product description",\n    "list": [\n      {\n        "id": "buy",\n        "title": "Buy now",\n        "name": "URL",\n        "url": "https://example.com/product"\n      },\n      {\n        "id": "more",\n        "title": "Tell me more",\n        "name": "REPLY"\n      }\n    ]\n  }\n]',
+		required: true,
+		description:
+			'JSON array of cards, in display order. Each card has a media URL, mimeType, message and a list of buttons whose name is URL or REPLY.',
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendCarousel'],
+			},
+		},
+	},
+	{
+		displayName: 'Button Text',
+		name: 'listButtonText',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'See options',
+		description: 'Text of the button that opens the list (up to 20 characters on Meta WhatsApp)',
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendOptionList'],
+			},
+		},
+	},
+	{
+		displayName: 'Sections',
+		name: 'listSections',
+		type: 'json',
+		default:
+			'[\n  {\n    "title": "Plans",\n    "list": [\n      {\n        "id": "basic",\n        "title": "Basic",\n        "description": "For small teams"\n      },\n      {\n        "id": "pro",\n        "title": "Pro"\n      }\n    ]\n  }\n]',
+		required: true,
+		description:
+			'JSON array of sections. Each section has a title and a list of rows with ID, title and an optional description.',
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendOptionList'],
+			},
+		},
+	},
+	{
+		displayName: 'Options',
+		name: 'listOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		options: [
+			{
+				displayName: 'Footer',
+				name: 'footer',
+				type: 'string',
+				default: '',
+				description: 'Footer text displayed below the message',
+			},
+			{
+				displayName: 'Header',
+				name: 'header',
+				type: 'string',
+				default: '',
+				description: 'Header text displayed above the message',
+			},
+		],
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendOptionList'],
+			},
+		},
+	},
+	{
+		displayName: 'Code',
+		name: 'otpCode',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: '482913',
+		description: 'One-time code copied by the button',
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendOtp'],
+			},
+		},
+	},
+	{
+		displayName: 'Options',
+		name: 'otpOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		options: [
+			{
+				displayName: 'Button Text',
+				name: 'buttonText',
+				type: 'string',
+				default: '',
+				placeholder: 'Copy code',
+			},
+			{
+				displayName: 'Image URL',
+				name: 'url',
+				type: 'string',
+				default: '',
+				description: 'Public URL of an image shown with the message',
+			},
+			{
+				displayName: 'Message',
+				name: 'message',
+				type: 'string',
+				default: '',
+				description: 'Text sent with the code',
+			},
+		],
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendOtp'],
+			},
+		},
+	},
+	{
+		displayName: 'Contacts',
+		name: 'contactsUi',
+		type: 'fixedCollection',
+		default: {},
+		placeholder: 'Add Contact',
+		required: true,
+		typeOptions: {
+			multipleValues: true,
+			sortable: true,
+			minRequiredFields: 1,
+			fixedCollection: {
+				itemTitle: '={{ $parameter["name"] || "Contact" }}',
+			},
+		},
+		options: [
+			{
+				displayName: 'Contact',
+				name: 'contactValues',
+				values: [
+					{
+						displayName: 'Name',
+						name: 'name',
+						type: 'string',
+						default: '',
+						required: true,
+					},
+					{
+						displayName: 'Phone Numbers',
+						name: 'phones',
+						type: 'string',
+						default: '',
+						required: true,
+						placeholder: '5511888888888, 5511777777777',
+						description:
+							'One or more phone numbers with country code, separated by commas, semicolons or lines',
+					},
+				],
+			},
+		],
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['sendContacts'],
+			},
+		},
+	},
+	{
+		displayName: 'Duration',
+		name: 'pinDuration',
+		type: 'options',
+		default: '24_HOURS',
+		options: [
+			{ name: '24 Hours', value: '24_HOURS' },
+			{ name: '7 Days', value: '7_DAYS' },
+			{ name: '30 Days', value: '30_DAYS' },
+		],
+		description: 'How long the message stays pinned',
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['pin'],
+			},
+		},
+	},
+	{
+		displayName: 'Option Type',
+		name: 'choiceType',
+		type: 'options',
+		default: 'BUTTON',
+		options: [
+			{ name: 'Button', value: 'BUTTON', description: 'Reply button of a button message' },
+			{ name: 'List Row', value: 'LIST', description: 'Row of an option list' },
+			{
+				name: 'Template Button',
+				value: 'TEMPLATE_BUTTON',
+				description: 'Quick-reply button of a template',
+			},
+		],
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['chooseOption'],
+			},
+		},
+	},
+	{
+		displayName: 'Option ID',
+		name: 'optionId',
+		type: 'string',
+		default: '',
+		required: true,
+		description: 'ID of the button or row to choose',
+		displayOptions: {
+			show: {
+				resource: ['message'],
+				operation: ['chooseOption'],
 			},
 		},
 	},
@@ -1424,7 +1733,7 @@ async function sendText(context: IExecuteFunctions, itemIndex: number): Promise<
 async function sendMedia(
 	context: IExecuteFunctions,
 	itemIndex: number,
-	type: 'AUDIO' | 'DOCUMENT' | 'IMAGE' | 'STICKER' | 'VIDEO',
+	type: 'AUDIO' | 'DOCUMENT' | 'GIF' | 'IMAGE' | 'PTV' | 'STICKER' | 'VIDEO',
 ): Promise<IDataObject> {
 	const attachment: IDataObject = {
 		url: getMediaUrl(context, itemIndex),
@@ -1438,7 +1747,7 @@ async function sendMedia(
 		}
 	}
 
-	if (type === 'IMAGE' || type === 'VIDEO') {
+	if (type === 'GIF' || type === 'IMAGE' || type === 'PTV' || type === 'VIDEO') {
 		const mediaOptions = getOptions(context, 'mediaOptions', itemIndex, 'Options');
 		const caption = getOptionOrLegacyString(
 			context,
@@ -2122,6 +2431,107 @@ async function forwardMessage(context: IExecuteFunctions, itemIndex: number): Pr
 	)) as IDataObject;
 }
 
+async function sendCarousel(context: IExecuteFunctions, itemIndex: number): Promise<IDataObject> {
+	const message = getRequiredString(context, 'interactiveMessage', itemIndex, 'Body Message');
+	const cards = getJsonObjectArrayParameter(context, itemIndex, 'carouselCards', 'Cards');
+	if (cards.length === 0) {
+		throw new NodeOperationError(context.getNode(), 'Cards must contain at least one card', { itemIndex });
+	}
+	return await sendMessage(context, itemIndex, {
+		type: 'INTERACTIVE_CAROUSEL',
+		body: { message },
+		attachments: cards,
+	});
+}
+
+async function sendOptionList(context: IExecuteFunctions, itemIndex: number): Promise<IDataObject> {
+	const message = getRequiredString(context, 'interactiveMessage', itemIndex, 'Body Message');
+	const buttonText = getRequiredString(context, 'listButtonText', itemIndex, 'Button Text');
+	const sections = getJsonObjectArrayParameter(context, itemIndex, 'listSections', 'Sections');
+	if (sections.length === 0) {
+		throw new NodeOperationError(context.getNode(), 'Sections must contain at least one section', {
+			itemIndex,
+		});
+	}
+	const options = getStringOptions(getOptions(context, 'listOptions', itemIndex, 'Options'), [
+		'header',
+		'footer',
+	]);
+	const content: IDataObject = {
+		type: 'INTERACTIVE_LIST',
+		body: { message },
+		action: { message: buttonText },
+		attachments: sections,
+	};
+	if (options.header) content.header = { message: options.header };
+	if (options.footer) content.footer = { message: options.footer };
+	return await sendMessage(context, itemIndex, content);
+}
+
+async function sendOtp(context: IExecuteFunctions, itemIndex: number): Promise<IDataObject> {
+	const code = getRequiredString(context, 'otpCode', itemIndex, 'Code');
+	const options = getStringOptions(getOptions(context, 'otpOptions', itemIndex, 'Options'), [
+		'message',
+		'buttonText',
+		'url',
+	]);
+	if (options.url) validateHttpUrl(context, String(options.url), itemIndex, 'Image URL');
+	return await sendMessage(context, itemIndex, {
+		type: 'INTERACTIVE_OTP',
+		body: { ...options, code },
+	});
+}
+
+async function sendContacts(context: IExecuteFunctions, itemIndex: number): Promise<IDataObject> {
+	const contacts = getFixedCollectionItemsParameter(
+		context,
+		itemIndex,
+		'contactsUi',
+		'contactValues',
+		'Contacts',
+	).map((contact) => {
+		const name = String(contact.name ?? '').trim();
+		const phones = String(contact.phones ?? '')
+			.split(/[,;\n]/u)
+			.map((phone) => phone.trim())
+			.filter(Boolean)
+			.map((phone) =>
+				normalizeAndValidatePhoneNumber(context, phone, itemIndex, 'Each contact phone number'),
+			);
+		if (!name || phones.length === 0) {
+			throw new NodeOperationError(
+				context.getNode(),
+				'Each contact requires a name and a phone number',
+				{ itemIndex },
+			);
+		}
+		return { name, phones };
+	});
+	if (contacts.length === 0) {
+		throw new NodeOperationError(context.getNode(), 'At least one contact is required', {
+			itemIndex,
+		});
+	}
+	return await sendMessage(context, itemIndex, { type: 'CONTACT_ARRAY', attachments: contacts });
+}
+
+async function messageAction(
+	context: IExecuteFunctions,
+	itemIndex: number,
+	method: 'POST' | 'DELETE',
+	suffix: string,
+	body?: IDataObject,
+): Promise<IDataObject> {
+	const [result] = await request(
+		context,
+		itemIndex,
+		method,
+		messagePath(context, itemIndex, suffix),
+		body,
+	);
+	return result;
+}
+
 export async function executeMessage(
 	this: IExecuteFunctions,
 	itemIndex: number,
@@ -2189,6 +2599,24 @@ export async function executeMessage(
 
 	if (operation === 'sendVideo') {
 		return await sendMedia(this, itemIndex, 'VIDEO');
+	}
+
+	if (operation === 'sendGif') return await sendMedia(this, itemIndex, 'GIF');
+	if (operation === 'sendPtv') return await sendMedia(this, itemIndex, 'PTV');
+	if (operation === 'sendCarousel') return await sendCarousel(this, itemIndex);
+	if (operation === 'sendOptionList') return await sendOptionList(this, itemIndex);
+	if (operation === 'sendOtp') return await sendOtp(this, itemIndex);
+	if (operation === 'sendContacts') return await sendContacts(this, itemIndex);
+	if (operation === 'pin') {
+		const duration = getRequiredString(this, 'pinDuration', itemIndex, 'Duration');
+		return await messageAction(this, itemIndex, 'POST', '/pin', { duration });
+	}
+	if (operation === 'unpin') return await messageAction(this, itemIndex, 'DELETE', '/pin');
+	if (operation === 'chooseOption') {
+		return await messageAction(this, itemIndex, 'POST', '/choice', {
+			type: getRequiredString(this, 'choiceType', itemIndex, 'Option Type'),
+			optionId: getRequiredString(this, 'optionId', itemIndex, 'Option ID'),
+		});
 	}
 
 	throw new NodeOperationError(this.getNode(), `Unsupported Message operation: ${String(operation)}`, {

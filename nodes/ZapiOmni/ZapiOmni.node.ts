@@ -10,23 +10,33 @@ import type {
 import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 import {
+	broadcastListProperties,
 	channelProperties,
 	chatProperties,
+	communityProperties,
 	contactProperties,
+	executeBroadcastList,
 	executeChannel,
 	executeChat,
+	executeCommunity,
 	executeContact,
+	executeFlow,
 	executeGroup,
 	executeLabel,
 	executeMessage,
+	executeNewsletter,
+	executePrivacy,
 	executeTemplate,
 	executeWebhook,
+	flowProperties,
 	groupProperties,
 	labelProperties,
 	loadBusinessOptions,
 	loadMessageTemplateOptions,
 	loadTemplateOptions,
 	messageProperties,
+	newsletterProperties,
+	privacyProperties,
 	searchChannels,
 	templateProperties,
 	webhookProperties,
@@ -45,10 +55,15 @@ type ListExecutor = (
 ) => Promise<IDataObject[]>;
 
 const listExecutors: Partial<Record<ZapiOmniResource, ListExecutor>> = {
+	broadcastList: executeBroadcastList,
 	chat: executeChat,
+	community: executeCommunity,
 	contact: executeContact,
+	flow: executeFlow,
 	group: executeGroup,
 	label: executeLabel,
+	newsletter: executeNewsletter,
+	privacy: executePrivacy,
 	webhook: executeWebhook,
 };
 
@@ -89,6 +104,11 @@ export class ZapiOmni implements INodeType {
 				default: 'message',
 				options: [
 					{
+						name: 'Broadcast List',
+						value: 'broadcastList',
+						description: 'Create, replace and delete WhatsApp broadcast lists',
+					},
+					{
 						name: 'Channel',
 						value: 'channel',
 						description: 'Create, connect and manage Z-API Omni channels',
@@ -96,7 +116,12 @@ export class ZapiOmni implements INodeType {
 					{
 						name: 'Chat',
 						value: 'chat',
-						description: 'Mark chats as read, archive, pin, mute, clear or delete them',
+						description: 'Mark chats as read, archive, pin, mute, clear or delete them, and set notes',
+					},
+					{
+						name: 'Community',
+						value: 'community',
+						description: 'Create and manage WhatsApp communities and their groups',
 					},
 					{
 						name: 'Contact',
@@ -104,19 +129,34 @@ export class ZapiOmni implements INodeType {
 						description: 'List and get contacts, and check numbers on WhatsApp',
 					},
 					{
+						name: 'Flow',
+						value: 'flow',
+						description: 'Create, publish and manage WhatsApp Flows of a Meta WhatsApp account',
+					},
+					{
 						name: 'Group',
 						value: 'group',
-						description: 'List and get WhatsApp groups',
+						description: 'List and get WhatsApp groups, and preview invite links',
 					},
 					{
 						name: 'Label',
 						value: 'label',
-						description: 'List WhatsApp Business labels and apply them to chats',
+						description: 'Manage WhatsApp Business labels and apply them to chats',
 					},
 					{
 						name: 'Message',
 						value: 'message',
-						description: 'Send, edit, forward and delete messages',
+						description: 'Send, edit, forward, pin and delete messages',
+					},
+					{
+						name: 'Newsletter',
+						value: 'newsletter',
+						description: 'Create, follow and manage WhatsApp channels (newsletters)',
+					},
+					{
+						name: 'Privacy',
+						value: 'privacy',
+						description: 'Change the privacy settings of a WhatsApp Web number',
 					},
 					{
 						name: 'Template',
@@ -130,12 +170,17 @@ export class ZapiOmni implements INodeType {
 					},
 				],
 			},
+			...broadcastListProperties,
 			...channelProperties,
 			...chatProperties,
+			...communityProperties,
 			...contactProperties,
+			...flowProperties,
 			...groupProperties,
 			...labelProperties,
 			...messageProperties,
+			...newsletterProperties,
+			...privacyProperties,
 			...templateProperties,
 			...webhookProperties,
 		],

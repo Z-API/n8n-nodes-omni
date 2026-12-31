@@ -37,6 +37,24 @@ All notable changes to this package are documented here. The format follows
 - Label resource: Get Many, Add to Chat, Remove From Chat.
 - Webhook resource: Create, Get Many, Get, Delete, Reactivate, Get Deliveries, Resend
   Delivery.
+- Public API routes already in production (66 operations, 115 in total):
+  - Message: Send Carousel, Send Option List, Send OTP Code, Send Round Video (PTV), Send
+    GIF, Send Contacts, Pin, Unpin, Choose Option.
+  - Label: Create, Update, Delete, Get Colors.
+  - Chat: Set Note. Contact: Get Photo. Group: Preview Invite.
+  - Webhook: Update, Get Health, and the Account Default scope
+    (`/v1/default-instance-webhooks`) in Create, Get Many, Get, Update and Delete.
+  - Channel: Activate (Instagram, Messenger or Telegram), Get Call Settings, Update Call
+    Settings; Create accepts the Instagram, Messenger and Telegram types.
+  - Community resource: Get Many, Get, Create, Update Description, Update Settings, Link
+    Groups, Unlink Groups, Deactivate.
+  - Newsletter resource: Get Many, Get, Get Followers, Create, Rename, Update Description,
+    Update Picture, Update Settings, Follow, Unfollow, Mute, Unmute, Invite Admin, Accept
+    Admin Invite, Revoke Admin Invite, Remove Admin, Transfer Ownership, Delete.
+  - Broadcast List resource: Get Many, Create, Replace, Delete.
+  - Privacy resource: Get Excluded Contacts, Update Last Seen, Update Online, Update About,
+    Update Group Add, Update Read Receipts, Update Disappearing Messages.
+  - Flow resource: Get Many, Get, Create, Update, Publish, Deprecate, Delete, Sync.
 
 ## [0.3.0]
 

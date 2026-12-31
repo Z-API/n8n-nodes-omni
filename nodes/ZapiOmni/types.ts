@@ -1,40 +1,57 @@
 export type ZapiOmniResource =
+	| 'broadcastList'
 	| 'channel'
 	| 'chat'
+	| 'community'
 	| 'contact'
+	| 'flow'
 	| 'group'
 	| 'label'
 	| 'message'
+	| 'newsletter'
+	| 'privacy'
 	| 'template'
 	| 'webhook';
 
 export type ZapiOmniChannelOperation =
+	| 'activate'
 	| 'connect'
 	| 'create'
 	| 'disconnect'
 	| 'get'
+	| 'getCallSettings'
 	| 'getMany'
 	| 'getWebDevice'
 	| 'getWebStatus'
-	| 'requestPhoneCode';
+	| 'requestPhoneCode'
+	| 'updateCallSettings';
 
 export type ZapiOmniMessageOperation =
+	| 'chooseOption'
 	| 'delete'
 	| 'edit'
 	| 'forward'
+	| 'pin'
 	| 'sendAudio'
+	| 'sendCarousel'
 	| 'sendContact'
+	| 'sendContacts'
 	| 'sendDocument'
+	| 'sendGif'
 	| 'sendImage'
 	| 'sendInteractiveAction'
 	| 'sendInteractiveButton'
 	| 'sendLink'
 	| 'sendLocation'
+	| 'sendOptionList'
+	| 'sendOtp'
+	| 'sendPtv'
 	| 'sendReaction'
 	| 'sendSticker'
 	| 'sendTemplate'
 	| 'sendText'
-	| 'sendVideo';
+	| 'sendVideo'
+	| 'unpin';
 
 export type ZapiOmniTemplateOperation =
 	| 'create'

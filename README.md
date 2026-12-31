@@ -6,8 +6,8 @@ under another name between versions 1.0.0 and 1.0.1 and receives no further rele
 
 This is an n8n community node. It lets you use [Z-API Omni](https://developer.omni.z-api.io/)
 in your n8n workflows: send and manage WhatsApp messages, manage channels, chats, contacts,
-groups, labels, Meta message templates and webhooks, and start workflows from Z-API Omni
-webhook events.
+groups, labels, communities, newsletters, broadcast lists, privacy settings, Meta message
+templates, WhatsApp Flows and webhooks, and start workflows from Z-API Omni webhook events.
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/)
 workflow automation platform.
@@ -63,32 +63,44 @@ the workspace channels, which the API allows only for accounts with the ENTERPRI
 
 | Resource | Operations |
 |---|---|
-| Channel | Create (Meta WhatsApp or WhatsApp Web), Connect (Meta, with the Connect SDK data), Disconnect (any type), Get, Get Many, Get WhatsApp Web Status, Get WhatsApp Web Device, Request WhatsApp Web Phone Code |
-| Message | Send Text, Image, Video, Audio, Document, Sticker, Contact, Location, Link (with preview), Reaction, Template, Interactive Button and Interactive Action; Edit; Forward; Delete |
-| Chat | Update (mark as read or unread, archive, unarchive, pin, unpin, mute, unmute), Clear, Delete |
-| Contact | Get Many, Get, Check Numbers |
-| Group | Get Many, Get, Get Invite Link |
-| Label | Get Many, Add to Chat, Remove From Chat |
+| Broadcast List | Get Many, Create, Replace, Delete |
+| Channel | Create (Meta WhatsApp, WhatsApp Web, Instagram, Messenger or Telegram), Connect (Meta, with the Connect SDK data), Activate (Instagram, Messenger or Telegram, with the Connect SDK data), Disconnect (any type), Get, Get Many, Get WhatsApp Web Status, Get WhatsApp Web Device, Request WhatsApp Web Phone Code, Get Call Settings, Update Call Settings |
+| Chat | Update (mark as read or unread, archive, unarchive, pin, unpin, mute, unmute), Clear, Delete, Set Note |
+| Community | Get Many, Get, Create, Update Description, Update Settings, Link Groups, Unlink Groups, Deactivate |
+| Contact | Get Many, Get, Get Photo, Check Numbers |
+| Flow | Get Many, Get, Create, Update, Publish, Deprecate, Delete, Sync (WhatsApp Flows of a Meta WhatsApp account) |
+| Group | Get Many, Get, Get Invite Link, Preview Invite |
+| Label | Get Many, Get Colors, Create, Update, Delete, Add to Chat, Remove From Chat |
+| Message | Send Text, Image, Video, Round Video (PTV), GIF, Audio, Document, Sticker, Contact, Contacts, Location, Link (with preview), Reaction, Template, Interactive Button, Interactive Action, Option List, Carousel and OTP Code; Edit; Forward; Pin; Unpin; Choose Option; Delete |
+| Newsletter | Get Many, Get, Get Followers, Create, Rename, Update Description, Update Picture, Update Settings, Follow, Unfollow, Mute, Unmute, Invite Admin, Accept Admin Invite, Revoke Admin Invite, Remove Admin, Transfer Ownership, Delete |
+| Privacy | Get Excluded Contacts, Update Last Seen, Update Online, Update About, Update Group Add, Update Read Receipts, Update Disappearing Messages |
 | Template | Get Many WABAs, Get Many, Create, Update, Sync, Delete |
-| Webhook | Create, Get Many, Get, Delete (channel or workspace scope), Reactivate, Get Deliveries, Resend Delivery |
+| Webhook | Create, Get Many, Get, Update, Delete (channel, workspace or account default scope), Reactivate, Get Health, Get Deliveries, Resend Delivery |
 
 Notes:
 
 - Free-form messages need an open WhatsApp 24-hour conversation window. Outside it, send an
   approved template first.
 - Some operations depend on the channel type, as documented by Z-API Omni: contacts, groups,
-  chat actions and labels are WhatsApp Web features, Edit works on WhatsApp Web and
-  Telegram, and Channel Get and Get Many need the ENTERPRISE role. The API answers with an
-  error when a channel does not support an action.
+  chat actions, labels, communities, newsletters, broadcast lists, privacy, call settings,
+  pin, choose option, round video and OTP code are WhatsApp Web features; Edit works on
+  WhatsApp Web and Telegram; carousel and Flows are Meta WhatsApp features; and Channel Get
+  and Get Many need the ENTERPRISE role. The API answers with an error, or accepts and does
+  not deliver, when a channel does not support an action: see
+  [what each channel accepts](https://developer.omni.z-api.io/en/channels/message-support).
 - Get Many operations return one item per result. Use **Return All** or **Limit** to control
   paging. An empty list produces no items; enable **Always Output Data** in the node
   settings if the next node must run anyway.
 - Phone numbers accept common formatting (`+`, spaces, parentheses, dots and hyphens), which
   is removed before sending. The node only enforces the E.164 maximum of 15 digits.
-- **Webhook → Create** with signing returns the `secret` once, in the node output, so it
-  stays in the execution history. Prefer the trigger node, which keeps it out of the output.
+- **Webhook → Create**, and **Webhook → Update** with **Enable or Rotate Signing**, return the
+  `secret` once, in the node output, so it stays in the execution history. Prefer the trigger
+  node, which keeps it out of the output.
+- The **Account Default** webhook scope receives the events of every channel of the
+  workspace that has no active webhook of its own.
 - Interactive buttons offer visual editors and a JSON mode for dynamic arrays. Template
-  components are JSON, because Meta's component schema varies by template type.
+  components, carousel cards, option list sections and Flow JSON are JSON, because their
+  schema varies.
 
 ## Trigger
 
