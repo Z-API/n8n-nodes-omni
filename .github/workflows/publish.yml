@@ -1,4 +1,4 @@
-# Publishes @omnizapi/n8n-nodes-omni to npm with a provenance statement when a GitHub
+# Publishes @zapi-omni/n8n-nodes-hubmessage to npm with a provenance statement when a GitHub
 # release is published. It never runs on a push to a branch.
 #
 # Authentication: npm Trusted Publishing (OIDC) is preferred. Configure it on npmjs.com

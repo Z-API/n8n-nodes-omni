@@ -1,4 +1,8 @@
-# @omnizapi/n8n-nodes-omni
+# @zapi-omni/n8n-nodes-hubmessage
+
+This is the official Z-API Omni package for n8n, verified in the n8n node catalog.
+`@omnizapi/n8n-nodes-omni` is deprecated in favor of this package: it shipped the same code
+under another name between versions 1.0.0 and 1.0.1 and receives no further releases.
 
 This is an n8n community node. It lets you use [Z-API Omni](https://developer.omni.z-api.io/)
 in your n8n workflows: send and manage WhatsApp messages, manage channels, chats, contacts,
@@ -13,7 +17,7 @@ workflow automation platform.
 [Operations](#operations) ·
 [Trigger](#trigger) ·
 [Compatibility](#compatibility) ·
-[Migrating from @zapi-omni/n8n-nodes-hubmessage](#migrating-from-zapi-omnin8n-nodes-hubmessage) ·
+[Upgrading](#upgrading) ·
 [Resources](#resources)
 
 ## Installation
@@ -25,14 +29,14 @@ In a self-hosted n8n instance, open **Settings → Community Nodes**, select **I
 enter:
 
 ```text
-@omnizapi/n8n-nodes-omni
+@zapi-omni/n8n-nodes-hubmessage
 ```
 
 To install with npm instead (for example, in a custom Docker image), run this in the n8n
 `~/.n8n/nodes` folder and restart n8n:
 
 ```bash
-npm install @omnizapi/n8n-nodes-omni
+npm install @zapi-omni/n8n-nodes-hubmessage
 ```
 
 ## Credentials
@@ -133,21 +137,31 @@ webhook URL (`WEBHOOK_URL`) must be reachable from the internet. The test URL us
   requests, plain and gzip-compressed.
 - Built with `n8n-workflow` 2.31 and `@n8n/node-cli` 1.7.5. No runtime dependencies.
 
-## Migrating from @zapi-omni/n8n-nodes-hubmessage
+## Upgrading
 
-This package replaces `@zapi-omni/n8n-nodes-hubmessage`. The npm package name is part of
-the n8n node type, so workflows are not migrated automatically:
+### From @zapi-omni/n8n-nodes-hubmessage 0.x
 
-1. Install `@omnizapi/n8n-nodes-omni`.
-2. In each workflow, replace the old **Z-API Omni** node with the new one and fill in the
-   same fields. The **Channel** field is now a selector; choose **By ID** to keep a typed ID
-   or an expression.
-3. Uninstall `@zapi-omni/n8n-nodes-hubmessage`.
+Update the package in **Settings → Community Nodes** (or `npm install
+@zapi-omni/n8n-nodes-hubmessage@latest` in `~/.n8n/nodes`) and restart n8n. The node type,
+the credential type (`zapiOmniApi`) and every operation and field of 0.3.0 are kept, so
+existing workflows and credentials keep working without changes. The **Channel** field is
+now a selector (From List or By ID); IDs saved as plain text by 0.x are still accepted. The
+credential test now uses `GET /v1/webhooks` instead of `GET /whatsapp/businesses`, so it also
+passes for workspaces without a Meta WhatsApp account.
 
-The credential type keeps its name (`zapiOmniApi`), so existing **Z-API Omni API**
-credentials keep working. The credential test now uses `GET /v1/webhooks` instead of
-`GET /whatsapp/businesses`, so it also passes for workspaces without a Meta WhatsApp
-account.
+### From @omnizapi/n8n-nodes-omni (deprecated)
+
+The npm package name is part of the n8n node type, so workflows are not migrated
+automatically:
+
+1. Install `@zapi-omni/n8n-nodes-hubmessage`.
+2. In each workflow, replace the **Z-API Omni** and **Z-API Omni Trigger** nodes from
+   `@omnizapi/n8n-nodes-omni` with the ones from this package and fill in the same fields.
+   Both packages have the same nodes and fields.
+3. Uninstall `@omnizapi/n8n-nodes-omni`.
+
+The credential type is the same (`zapiOmniApi`), so existing **Z-API Omni API** credentials
+keep working.
 
 ## Development
 

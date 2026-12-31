@@ -25,7 +25,7 @@ function normalizeParameters(rawParameters, description, itemIndex) {
 	const node = {
 		id: `zapi-omni-test-node-${itemIndex}`,
 		name: 'ZapiOmni',
-		type: '@omnizapi/n8n-nodes-omni.zapiOmni',
+		type: '@zapi-omni/n8n-nodes-hubmessage.zapiOmni',
 		typeVersion: 1,
 		position: [0, 0],
 		parameters: rawParameters,
@@ -391,7 +391,7 @@ test('visual message fields pass n8n parameter validation', () => {
 			{
 				id: 'zapi-omni-test-node',
 				name: 'ZapiOmni',
-				type: '@omnizapi/n8n-nodes-omni.zapiOmni',
+				type: '@zapi-omni/n8n-nodes-hubmessage.zapiOmni',
 				typeVersion: 1,
 				position: [0, 0],
 				parameters,
