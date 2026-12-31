@@ -338,6 +338,9 @@ async function createWebhook(context: IExecuteFunctions, itemIndex: number): Pro
 	const options = context.getNodeParameter('webhookOptions', itemIndex, {}) as IDataObject;
 	const body: IDataObject = { url, events, signing: options.signing ?? true };
 	if (options.description) body.description = options.description;
+	if (scope === 'default' && options.payloadFormat === 'CHATWOOT') {
+		throw new NodeOperationError(context.getNode(), 'Account default webhooks accept only the Default and Z-API payload formats', { itemIndex });
+	}
 	if (scope !== 'workspace' && options.payloadFormat) body.payloadFormat = options.payloadFormat;
 	return await request(context, itemIndex, 'POST', scopedPath(context, itemIndex), body);
 }
@@ -371,6 +374,9 @@ export async function executeWebhook(
 		if (fields.signing === true) body.signing = true;
 		const events = fields[scope === 'workspace' ? 'workspaceEvents' : 'channelEvents'];
 		if (Array.isArray(events) && events.length > 0) body.events = events;
+		if (scope === 'default' && fields.payloadFormat === 'CHATWOOT') {
+			throw new NodeOperationError(this.getNode(), 'Account default webhooks accept only the Default and Z-API payload formats', { itemIndex });
+		}
 		if (scope !== 'workspace' && fields.payloadFormat) body.payloadFormat = fields.payloadFormat;
 		if (Object.keys(body).length === 0) {
 			throw new NodeOperationError(this.getNode(), 'Set at least one field to update', { itemIndex });

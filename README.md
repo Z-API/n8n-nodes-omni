@@ -192,6 +192,10 @@ passes for workspaces without a Meta WhatsApp account.
 
 ### Switching from @omnizapi/n8n-nodes-omni
 
+Both packages declare the same credential type (`zapiOmniApi`). Having both installed in the
+same n8n instance at the same time has not been tested: switch the workflows and uninstall
+`@omnizapi/n8n-nodes-omni` right after.
+
 Both packages keep receiving the same releases, so there is no need to switch. If you want
 to, note that the npm package name is part of the n8n node type, so workflows are not
 migrated automatically:

@@ -64,11 +64,23 @@ jobs:
           if [ -n "$NPM_TOKEN" ]; then
             npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
           fi
-          npm run release
-          # Same build, second name. n8n-node prerelease (prepublishOnly) only allows publishing
-          # with RELEASE_MODE set, as `n8n-node release` does in CI.
-          npm pkg set name=@omnizapi/n8n-nodes-omni
-          RELEASE_MODE=true NPM_CONFIG_PROVENANCE=true npm publish
-          git checkout -- package.json
+          version="$(node -p "require('./package.json').version")"
+          published() { [ -n "$(npm view "$1@$version" version 2>/dev/null)" ]; }
+          # Each name is skipped when it already has this version, so a failed run can be re-run.
+          if published @zapi-omni/n8n-nodes-hubmessage; then
+            echo "@zapi-omni/n8n-nodes-hubmessage@$version already published, skipping"
+          else
+            npm run release
+          fi
+          # Same build, second name. The codex files carry the package name, so they change too.
+          # n8n-node prerelease (prepublishOnly) only allows publishing with RELEASE_MODE set.
+          if published @omnizapi/n8n-nodes-omni; then
+            echo "@omnizapi/n8n-nodes-omni@$version already published, skipping"
+          else
+            npm pkg set name=@omnizapi/n8n-nodes-omni
+            sed -i 's#"@zapi-omni/n8n-nodes-hubmessage\.#"@omnizapi/n8n-nodes-omni.#' nodes/*/*.node.json
+            npm run lint
+            RELEASE_MODE=true NPM_CONFIG_PROVENANCE=true npm publish
+          fi
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
