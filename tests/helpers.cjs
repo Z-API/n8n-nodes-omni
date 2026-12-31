@@ -11,7 +11,7 @@ function executeContext(rawParameters, responses = []) {
 	const node = {
 		id: 'node-1',
 		name: 'Z-API Omni',
-		type: '@omnizapi/n8n-nodes-omni.zapiOmni',
+		type: '@zapi-omni/n8n-nodes-hubmessage.zapiOmni',
 		typeVersion: 1,
 		position: [0, 0],
 		parameters: rawParameters,

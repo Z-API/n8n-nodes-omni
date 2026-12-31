@@ -140,8 +140,10 @@ export async function requestAllPages(
 	let cursor: string | undefined;
 	const seen = new Set<string>();
 
+	// Fixed page size: the API cursor only carries the page number, so changing the size
+	// between pages would skip and repeat items. The extra items are cut at the end.
+	const pageSize = Math.min(options.maxPageSize, limit);
 	do {
-		const pageSize = Math.min(options.maxPageSize, limit - results.length);
 		const query: IDataObject = { ...options.query, [options.pageParam]: pageSize };
 		if (cursor) query.cursor = cursor;
 		const page = (await zapiOmniApiRequest.call(

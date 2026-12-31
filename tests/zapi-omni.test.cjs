@@ -25,7 +25,7 @@ function normalizeParameters(rawParameters, description, itemIndex) {
 	const node = {
 		id: `zapi-omni-test-node-${itemIndex}`,
 		name: 'ZapiOmni',
-		type: '@omnizapi/n8n-nodes-omni.zapiOmni',
+		type: '@zapi-omni/n8n-nodes-hubmessage.zapiOmni',
 		typeVersion: 1,
 		position: [0, 0],
 		parameters: rawParameters,
@@ -103,7 +103,21 @@ test('resource selector lists every resource', () => {
 	assert.ok(resource);
 	assert.deepEqual(
 		resource.options.map((option) => option.value),
-		['channel', 'chat', 'contact', 'group', 'label', 'message', 'template', 'webhook'],
+		[
+			'broadcastList',
+			'channel',
+			'chat',
+			'community',
+			'contact',
+			'flow',
+			'group',
+			'label',
+			'message',
+			'newsletter',
+			'privacy',
+			'template',
+			'webhook',
+		],
 	);
 
 	const channelOperation = description.properties.find(
@@ -115,14 +129,17 @@ test('resource selector lists every resource', () => {
 	assert.deepEqual(
 		channelOperation.options.map((option) => option.value),
 		[
+			'activate',
 			'connect',
 			'create',
 			'disconnect',
 			'get',
+			'getCallSettings',
 			'getMany',
 			'getWebDevice',
 			'getWebStatus',
 			'requestPhoneCode',
+			'updateCallSettings',
 		],
 	);
 
@@ -135,22 +152,31 @@ test('resource selector lists every resource', () => {
 	assert.deepEqual(
 		messageOperation.options.map((option) => option.value),
 		[
+			'chooseOption',
 			'delete',
 			'edit',
 			'forward',
+			'pin',
 			'sendAudio',
+			'sendCarousel',
 			'sendContact',
+			'sendContacts',
 			'sendDocument',
+			'sendGif',
 			'sendImage',
 			'sendInteractiveAction',
 			'sendInteractiveButton',
 			'sendLink',
 			'sendLocation',
+			'sendOptionList',
+			'sendOtp',
 			'sendReaction',
+			'sendPtv',
 			'sendSticker',
 			'sendTemplate',
 			'sendText',
 			'sendVideo',
+			'unpin',
 		],
 	);
 
@@ -391,7 +417,7 @@ test('visual message fields pass n8n parameter validation', () => {
 			{
 				id: 'zapi-omni-test-node',
 				name: 'ZapiOmni',
-				type: '@omnizapi/n8n-nodes-omni.zapiOmni',
+				type: '@zapi-omni/n8n-nodes-hubmessage.zapiOmni',
 				typeVersion: 1,
 				position: [0, 0],
 				parameters,

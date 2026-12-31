@@ -38,6 +38,12 @@ export const groupProperties: INodeProperties[] = [
 				action: 'Get many groups',
 				description: 'List the groups of a WhatsApp Web channel',
 			},
+			{
+				name: 'Preview Invite',
+				value: 'previewInvite',
+				action: 'Preview a group invite link',
+				description: 'Get the ID, name and participant count of a group from its invite link, without joining',
+			},
 		],
 	},
 	channelIdProperty('group'),
@@ -51,6 +57,16 @@ export const groupProperties: INodeProperties[] = [
 		displayOptions: { show: { resource: ['group'], operation: ['get', 'getInviteLink'] } },
 	},
 	...returnAllProperties('group', ['getMany']),
+	{
+		displayName: 'Invite Link',
+		name: 'inviteLink',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'https://chat.whatsapp.com/AbCdEfGhIjK',
+		description: 'Invite link of the group',
+		displayOptions: { show: { resource: ['group'], operation: ['previewInvite'] } },
+	},
 ];
 
 export async function executeGroup(
@@ -64,6 +80,11 @@ export async function executeGroup(
 			pageParam: 'pageSize',
 			maxPageSize: 100,
 		});
+	}
+
+	if (operation === 'previewInvite') {
+		const link = getRequiredString(this, 'inviteLink', itemIndex, 'Invite Link');
+		return await request(this, itemIndex, 'GET', channelPath(this, itemIndex, '/group-invites/preview'), undefined, { link });
 	}
 
 	if (operation === 'get' || operation === 'getInviteLink') {

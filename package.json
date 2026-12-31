@@ -1,7 +1,7 @@
 {
-	"name": "@omnizapi/n8n-nodes-omni",
-	"version": "1.0.1",
-	"description": "n8n community node for the Z-API Omni API.",
+	"name": "@zapi-omni/n8n-nodes-hubmessage",
+	"version": "1.0.2",
+	"description": "n8n community node for the Z-API Omni API: messages on WhatsApp (Z-API and the official Meta Cloud API), Instagram, Messenger and Telegram.",
 	"license": "MIT",
 	"author": {
 		"name": "Irrah Tech",
@@ -25,7 +25,13 @@
 		"omni",
 		"zapi-omni",
 		"z-api",
-		"whatsapp"
+		"whatsapp",
+		"whatsapp-business",
+		"meta",
+		"instagram",
+		"messenger",
+		"telegram",
+		"omnichannel"
 	],
 	"type": "commonjs",
 	"main": "dist/nodes/ZapiOmni/ZapiOmni.node.js",

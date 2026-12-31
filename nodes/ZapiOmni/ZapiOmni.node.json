@@ -1,5 +1,5 @@
 {
-	"node": "@omnizapi/n8n-nodes-omni.zapiOmni",
+	"node": "@zapi-omni/n8n-nodes-hubmessage.zapiOmni",
 	"nodeVersion": "1.0",
 	"codexVersion": "1.0",
 	"categories": ["Communication"],
@@ -15,5 +15,5 @@
 			}
 		]
 	},
-	"alias": ["Z-API Omni", "Zapi Omni", "Z-API", "Omni", "WhatsApp"]
+	"alias": ["Z-API Omni", "Zapi Omni", "Z-API", "Omni", "WhatsApp", "Instagram", "Messenger", "Telegram", "Omnichannel"]
 }

@@ -156,8 +156,19 @@ test('Contact Get Many follows nextCursor and stops at the limit', async () => {
 		{ content: [{ id: '3' }, { id: '4' }], nextCursor: 'c2' },
 	]);
 	assert.deepEqual(output.map((item) => item.id), ['1', '2', '3']);
-	assert.deepEqual(requests.map((request) => request.qs), [{ pageSize: 3 }, { pageSize: 1, cursor: 'c1' }]);
+	assert.deepEqual(requests.map((request) => request.qs), [{ pageSize: 3 }, { pageSize: 3, cursor: 'c1' }]);
 	assert.equal(requests[0].url, `${CH}/contacts`);
+});
+
+test('Contact Get Many keeps the page size fixed when the limit is above one page', async () => {
+	const page = (start) => Array.from({ length: 100 }, (_, i) => ({ id: String(start + i) }));
+	const { output, requests } = await run({ resource: 'contact', operation: 'getMany', channelId: channel, limit: 150 }, [
+		{ content: page(1), nextCursor: 'c1' },
+		{ content: page(101), nextCursor: 'c2' },
+	]);
+	assert.deepEqual(requests.map((request) => request.qs), [{ pageSize: 100 }, { pageSize: 100, cursor: 'c1' }]);
+	assert.equal(output.length, 150);
+	assert.equal(output[149].id, '150');
 });
 
 test('Contact Get Many with Return All stops when nextCursor is null', async () => {

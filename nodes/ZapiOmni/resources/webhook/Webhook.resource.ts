@@ -13,7 +13,7 @@ import {
 import type { WebhookScope } from './events';
 import { channelEventOptions, webhooksPath, workspaceEventOptions } from './events';
 
-const scopedOperations = ['create', 'delete', 'get', 'getMany'];
+const scopedOperations = ['create', 'delete', 'get', 'getMany', 'update'];
 
 export const webhookProperties: INodeProperties[] = [
 	{
@@ -47,6 +47,12 @@ export const webhookProperties: INodeProperties[] = [
 				description: 'List the deliveries of the webhooks in the workspace, newest first',
 			},
 			{
+				name: 'Get Health',
+				value: 'getHealth',
+				action: 'Get the health of the webhooks',
+				description: 'Get the state of each webhook in the workspace and how many days deliveries are kept',
+			},
+			{
 				name: 'Get Many',
 				value: 'getMany',
 				action: 'Get many webhooks',
@@ -63,6 +69,12 @@ export const webhookProperties: INodeProperties[] = [
 				action: 'Resend a webhook delivery',
 				description: 'Make a new attempt of a delivery now',
 			},
+			{
+				name: 'Update',
+				value: 'update',
+				action: 'Update a webhook',
+				description: 'Change only the fields you set: URL, events, status, signing or payload format',
+			},
 		],
 	},
 	{
@@ -71,6 +83,12 @@ export const webhookProperties: INodeProperties[] = [
 		type: 'options',
 		default: 'channel',
 		options: [
+			{
+				name: 'Account Default',
+				value: 'default',
+				description:
+					'Message and connection events of every channel of the workspace that has no active webhook of its own',
+			},
 			{
 				name: 'Channel',
 				value: 'channel',
@@ -96,7 +114,9 @@ export const webhookProperties: INodeProperties[] = [
 		type: 'string',
 		default: '',
 		required: true,
-		displayOptions: { show: { resource: ['webhook'], operation: ['delete', 'get', 'reactivate'] } },
+		displayOptions: {
+			show: { resource: ['webhook'], operation: ['delete', 'get', 'reactivate', 'update'] },
+		},
 	},
 	{
 		displayName: 'URL',
@@ -116,7 +136,7 @@ export const webhookProperties: INodeProperties[] = [
 		required: true,
 		options: channelEventOptions,
 		displayOptions: {
-			show: { resource: ['webhook'], operation: ['create'], webhookScope: ['channel'] },
+			show: { resource: ['webhook'], operation: ['create'], webhookScope: ['channel', 'default'] },
 		},
 	},
 	{
@@ -148,7 +168,8 @@ export const webhookProperties: INodeProperties[] = [
 				name: 'payloadFormat',
 				type: 'options',
 				default: 'DEFAULT',
-				description: 'Only for channel webhooks; workspace webhooks always use the default format',
+				description:
+					'For channel and account default webhooks (Chatwoot only on channel webhooks); workspace webhooks always use the default format',
 				options: [
 					{ name: 'Chatwoot', value: 'CHATWOOT' },
 					{ name: 'Default', value: 'DEFAULT' },
@@ -165,6 +186,72 @@ export const webhookProperties: INodeProperties[] = [
 			},
 		],
 		displayOptions: { show: { resource: ['webhook'], operation: ['create'] } },
+	},
+	{
+		displayName: 'Update Fields',
+		name: 'webhookUpdateFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		options: [
+			{
+				displayName: 'Enable or Rotate Signing',
+				name: 'signing',
+				type: 'boolean',
+				default: true,
+				description:
+					'Whether to enable HMAC signing with a new secret, returned only in this response. Every update with this on rotates the secret; off sends nothing.',
+			},
+			{
+				displayName: 'Events',
+				name: 'channelEvents',
+				type: 'multiOptions',
+				default: [],
+				options: channelEventOptions,
+				description: 'Replaces the events of the webhook',
+				displayOptions: { show: { '/webhookScope': ['channel', 'default'] } },
+			},
+			{
+				displayName: 'Events',
+				name: 'workspaceEvents',
+				type: 'multiOptions',
+				default: [],
+				options: workspaceEventOptions,
+				description: 'Replaces the events of the webhook',
+				displayOptions: { show: { '/webhookScope': ['workspace'] } },
+			},
+			{
+				displayName: 'Payload Format',
+				name: 'payloadFormat',
+				type: 'options',
+				default: 'DEFAULT',
+				description: 'Chatwoot only on channel webhooks',
+				options: [
+					{ name: 'Chatwoot', value: 'CHATWOOT' },
+					{ name: 'Default', value: 'DEFAULT' },
+					{ name: 'Z-API', value: 'Z_API' },
+				],
+				displayOptions: { show: { '/webhookScope': ['channel', 'default'] } },
+			},
+			{
+				displayName: 'Status',
+				name: 'status',
+				type: 'options',
+				default: 'ENABLED',
+				options: [
+					{ name: 'Disabled', value: 'DISABLED' },
+					{ name: 'Enabled', value: 'ENABLED' },
+				],
+			},
+			{
+				displayName: 'URL',
+				name: 'url',
+				type: 'string',
+				default: '',
+				placeholder: 'https://example.com/webhooks/omni',
+			},
+		],
+		displayOptions: { show: { resource: ['webhook'], operation: ['update'] } },
 	},
 	{
 		displayName: 'Delivery ID',
@@ -231,16 +318,17 @@ export const webhookProperties: INodeProperties[] = [
 ];
 
 function scopedPath(context: IExecuteFunctions, itemIndex: number, suffix = ''): string {
-	const scope = context.getNodeParameter('webhookScope', itemIndex, 'channel') as WebhookScope;
+	const scope = context.getNodeParameter('webhookScope', itemIndex, 'channel') as WebhookScope | 'default';
+	if (scope === 'default') return `/v1/default-instance-webhooks${suffix}`;
 	const channelId = scope === 'channel' ? getChannelId(context, itemIndex) : undefined;
 	return `${webhooksPath(scope, channelId)}${suffix}`;
 }
 
 async function createWebhook(context: IExecuteFunctions, itemIndex: number): Promise<IDataObject[]> {
-	const scope = context.getNodeParameter('webhookScope', itemIndex, 'channel') as WebhookScope;
+	const scope = context.getNodeParameter('webhookScope', itemIndex, 'channel') as WebhookScope | 'default';
 	const url = getRequiredString(context, 'url', itemIndex, 'URL');
 	const events = context.getNodeParameter(
-		scope === 'channel' ? 'channelEvents' : 'workspaceEvents',
+		scope === 'workspace' ? 'workspaceEvents' : 'channelEvents',
 		itemIndex,
 		[],
 	) as string[];
@@ -250,7 +338,10 @@ async function createWebhook(context: IExecuteFunctions, itemIndex: number): Pro
 	const options = context.getNodeParameter('webhookOptions', itemIndex, {}) as IDataObject;
 	const body: IDataObject = { url, events, signing: options.signing ?? true };
 	if (options.description) body.description = options.description;
-	if (scope === 'channel' && options.payloadFormat) body.payloadFormat = options.payloadFormat;
+	if (scope === 'default' && options.payloadFormat === 'CHATWOOT') {
+		throw new NodeOperationError(context.getNode(), 'Account default webhooks accept only the Default and Z-API payload formats', { itemIndex });
+	}
+	if (scope !== 'workspace' && options.payloadFormat) body.payloadFormat = options.payloadFormat;
 	return await request(context, itemIndex, 'POST', scopedPath(context, itemIndex), body);
 }
 
@@ -272,6 +363,28 @@ export async function executeWebhook(
 			scopedPath(this, itemIndex, `/${segment(webhookId)}`),
 		);
 	}
+
+	if (operation === 'update') {
+		const webhookId = getRequiredString(this, 'webhookId', itemIndex, 'Webhook ID');
+		const fields = this.getNodeParameter('webhookUpdateFields', itemIndex, {}) as IDataObject;
+		const scope = this.getNodeParameter('webhookScope', itemIndex, 'channel') as string;
+		const body: IDataObject = {};
+		if (fields.url) body.url = fields.url;
+		if (fields.status) body.status = fields.status;
+		if (fields.signing === true) body.signing = true;
+		const events = fields[scope === 'workspace' ? 'workspaceEvents' : 'channelEvents'];
+		if (Array.isArray(events) && events.length > 0) body.events = events;
+		if (scope === 'default' && fields.payloadFormat === 'CHATWOOT') {
+			throw new NodeOperationError(this.getNode(), 'Account default webhooks accept only the Default and Z-API payload formats', { itemIndex });
+		}
+		if (scope !== 'workspace' && fields.payloadFormat) body.payloadFormat = fields.payloadFormat;
+		if (Object.keys(body).length === 0) {
+			throw new NodeOperationError(this.getNode(), 'Set at least one field to update', { itemIndex });
+		}
+		return await request(this, itemIndex, 'PATCH', scopedPath(this, itemIndex, `/${segment(webhookId)}`), body);
+	}
+
+	if (operation === 'getHealth') return await request(this, itemIndex, 'GET', '/v1/webhooks/health');
 
 	if (operation === 'reactivate') {
 		const webhookId = getRequiredString(this, 'webhookId', itemIndex, 'Webhook ID');

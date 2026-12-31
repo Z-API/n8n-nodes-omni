@@ -33,6 +33,12 @@ export const contactProperties: INodeProperties[] = [
 				description: 'Get a contact by phone number or LID',
 			},
 			{
+				name: 'Get Photo',
+				value: 'getPhoto',
+				action: 'Get the profile photo of a contact',
+				description: 'Get the URL of the profile photo of a contact',
+			},
+			{
 				name: 'Get Many',
 				value: 'getMany',
 				action: 'Get many contacts',
@@ -49,7 +55,7 @@ export const contactProperties: INodeProperties[] = [
 		required: true,
 		placeholder: '5511999999999',
 		description: 'Phone number (digits with country and area code), {phone}@c.us, or LID',
-		displayOptions: { show: { resource: ['contact'], operation: ['get'] } },
+		displayOptions: { show: { resource: ['contact'], operation: ['get', 'getPhoto'] } },
 	},
 	{
 		displayName: 'Phone Numbers',
@@ -72,6 +78,11 @@ export async function executeContact(
 	if (operation === 'get') {
 		const contact = getRequiredString(this, 'contact', itemIndex, 'Contact');
 		return await request(this, itemIndex, 'GET', channelPath(this, itemIndex, `/contacts/${segment(contact)}`));
+	}
+
+	if (operation === 'getPhoto') {
+		const contact = getRequiredString(this, 'contact', itemIndex, 'Contact');
+		return await request(this, itemIndex, 'GET', channelPath(this, itemIndex, `/contacts/${segment(contact)}/photo`));
 	}
 
 	if (operation === 'getMany') {
